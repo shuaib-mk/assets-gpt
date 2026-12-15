@@ -10,8 +10,8 @@
  *        trackPointer, draggable, interactive, reducedMotion, size, onStateChange, onPoke
  */
 import { createCharacterComponent } from "../../../src/rig/react.jsx";
-import { createSlime, SLIME_STATES } from "./slime.js";
+import character from "./slime.js";
 
-export const Slime = createCharacterComponent(createSlime, "Slime");
-export { SLIME_STATES };
+export const Slime = createCharacterComponent(character.create, "Slime");
+export const SLIME_STATES = character.states;
 export default Slime;

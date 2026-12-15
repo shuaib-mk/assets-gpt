@@ -15,11 +15,14 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 asset = sys.argv[1] if len(sys.argv) > 1 else "slime"
+KINDS = ("lottieweb", "dotlottie") + (("rive",) if "--rive" in sys.argv else ())
 bake = ROOT / ".checks/bake" / asset
 
 
 def load(p):
     im = Image.open(p).convert("RGBA")
+    if im.size != (480, 480):
+        im = im.resize((480, 480))
     bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
     return np.asarray(Image.alpha_composite(bg, im).convert("RGB"), dtype=np.int16)
 
@@ -29,7 +32,7 @@ for st_dir in sorted((bake / "frames").iterdir()):
     st = st_dir.name
     frames = sorted(st_dir.glob("*.png"))
     row = {"state": st}
-    for kind in ("lottieweb", "dotlottie"):
+    for kind in KINDS:
         maes, bad = [], []
         for f in frames:
             a, b = load(f), load(bake / kind / st / f.name)
@@ -49,7 +52,8 @@ for st_dir in sorted((bake / "frames").iterdir()):
             sheet.alpha_composite(im.resize((s, s)), (c * s, r * s))
     sheet.convert("RGB").save(bake / f"compare-{st}.png")
 
-print(f"{'state':12} {'lottie-web mean/max MAE  worst%px':34} {'dotLottie mean/max MAE  worst%px'}")
+print("state        " + "  ".join(f"{k:>10} mean/max" for k in KINDS))
 for r in report:
-    lw, dl = r["lottieweb"], r["dotlottie"]
-    print(f"{r['state']:12} {lw[0]:6.2f} / {lw[1]:6.2f}   {lw[2]:6.2f}%            {dl[0]:6.2f} / {dl[1]:6.2f}   {dl[2]:6.2f}%")
+    print(f"{r['state']:12} " + "  ".join(f"{r[k][0]:8.2f} / {r[k][1]:5.2f}" for k in KINDS))
+worst = {k: max(r[k][0] for r in report) for k in KINDS}
+print("WORST MEAN MAE " + ", ".join(f"{k} {v:.2f}" for k, v in worst.items()) + ("  OK" if max(worst.values()) < 1.5 else "  CHECK"))

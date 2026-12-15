@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>assets-gpt · animated asset gallery</title>
+  <link rel="stylesheet" href="./src/preview/preview.css" />
+  <link rel="stylesheet" href="./src/gallery/gallery.css" />
+</head>
+<body>
+  <main class="gl">
+    <header class="gl-head">
+      <h1>Animated assets</h1>
+      <p>Rigged, interactive SVG + GSAP characters. Hover a card and they look at you, click to poke, drag to fling. Every asset also ships as Lottie, dotLottie, Rive and sprite sheets.</p>
+      <div class="gl-tools">
+        <label class="gl-search"><span class="sr">Search assets</span>
+          <input id="search" type="search" placeholder="Search by name, mood, state…" autocomplete="off" />
+        </label>
+        <div class="gl-tabs" role="tablist" id="tabs"></div>
+      </div>
+    </header>
+    <p class="gl-count" id="count" aria-live="polite"></p>
+    <section class="gl-grid" id="grid"></section>
+    <p class="gl-empty" id="empty" hidden></p>
+  </main>
+  <div class="gl-toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./src/gallery/gallery.js"></script>
+</body>
+</html>

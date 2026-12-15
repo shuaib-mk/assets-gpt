@@ -5,32 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Slime · exported formats</title>
   <link rel="stylesheet" href="../../../src/preview/preview.css" />
-  <style>
-    .fmt { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-    .fmt figure { margin: 0; background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 10px; text-align: center; }
-    .fmt figcaption { font-weight: 800; font-size: 13px; color: var(--muted); margin-top: 6px; }
-    .fmt .box { width: 100%; aspect-ratio: 1; }
-    .fmt canvas, .fmt img { width: 100%; height: 100%; display: block; object-fit: contain; }
-  </style>
 </head>
 <body>
-  <main class="pv">
-    <header class="pv-head">
-      <h1>Slime <span>exports</span></h1>
-      <p>Every file below is generated from the same GSAP timelines and plays in its own official player. Pick a state to switch all of them.</p>
-    </header>
-    <section class="fmt">
-      <figure><div class="box" id="gsap"></div><figcaption>SVG + GSAP rig (source)</figcaption></figure>
-      <figure><div class="box" id="lw"></div><figcaption>Lottie JSON · lottie-web</figcaption></figure>
-      <figure><div class="box"><canvas id="dl" width="480" height="480"></canvas></div><figcaption>.lottie · dotLottie (ThorVG)</figcaption></figure>
-      <figure><div class="box"><canvas id="rv" width="480" height="480"></canvas></div><figcaption>.riv · Rive state machine</figcaption></figure>
-      <figure><div class="box"><img id="gif" alt="Slime GIF export" /></div><figcaption>GIF (sprite pipeline)</figcaption></figure>
-    </section>
-    <section class="pv-controls">
-      <div class="pv-states" id="states"></div>
-      <pre class="pv-log" id="log"></pre>
-    </section>
-  </main>
-  <script type="module" src="./exports.js"></script>
+  <script type="module">
+    import character from "./slime.js";
+    import { renderExportsPage } from "../../../src/preview/exports-page.js";
+    renderExportsPage(character);
+  </script>
 </body>
 </html>

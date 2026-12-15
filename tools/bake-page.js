@@ -3,15 +3,12 @@
 // seeking the state's GSAP timeline. tools/bake.mjs drives this page.
 import { gsap } from "gsap";
 
-const ASSETS = {
-  slime: async () => {
-    const m = await import("../assets/characters/slime/slime.js");
-    return { create: m.createSlime, states: m.SLIME_STATES };
-  },
-};
-
+// Every asset module exports a default descriptor { name, create, states }.
+const MODULES = import.meta.glob("../assets/*/*/*.js");
 const asset = new URLSearchParams(location.search).get("asset");
-const { create, states } = await ASSETS[asset]();
+const key = Object.keys(MODULES).find((k) => k.endsWith(`/${asset}/${asset}.js`));
+if (!key) throw new Error(`no asset module for "${asset}"`);
+const { create, states } = (await MODULES[key]()).default;
 const host = document.getElementById("host");
 const api = create(host, { bake: true, autoplay: false, trackPointer: false, interactive: false, draggable: false, seed: 7 });
 const svg = api.el;

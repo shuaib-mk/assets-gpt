@@ -1,0 +1,125 @@
+// Browser check for the gallery page: every card live, search, categories, state buttons,
+// copy-code, hover tracking, 60 fps with all cards animating, mobile 390px. Saves screenshots.
+import { chromium } from "playwright";
+import { mkdir } from "node:fs/promises";
+import { withServer } from "./serve.mjs";
+
+const OUT = ".checks/e2e/gallery";
+await mkdir(OUT, { recursive: true });
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push(ok);
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  — " + detail : ""}`);
+};
+await withServer(async (base) => {
+  const browser = await chromium.launch();
+  const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto(`${base}/index.html`);
+  await page.waitForFunction(() => window.__gallery);
+  await page.waitForTimeout(1500);
+  const info = await page.evaluate(() => ({ n: window.__gallery.cards.length, names: window.__gallery.assets.map((a) => a.name) }));
+  check("gallery lists every asset", info.n >= 6, `${info.n}: ${info.names.join(", ")}`);
+  // scroll through so every card mounts
+  for (let y = 0; y < 4000; y += 600) { await page.mouse.wheel(0, 600); await page.waitForTimeout(150); }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(600);
+  const mounted = await page.evaluate(() => window.__gallery.cards.filter((c) => c.api && c.el.querySelector("svg")).length);
+  check("every card mounts a live rig", mounted === info.n, `${mounted}/${info.n}`);
+
+  // state tester buttons on every card
+  const stateResults = await page.evaluate(async () => {
+    const out = [];
+    for (const c of window.__gallery.cards) {
+      for (const s of c.a.states) {
+        c.el.querySelector(`.gl-states button[data-state="${s}"]`).click();
+        await new Promise((r) => setTimeout(r, 30));
+        out.push(c.api.state === s);
+      }
+      c.el.querySelector(`.gl-states button[data-state="idle"]`).click();
+    }
+    return { ok: out.filter(Boolean).length, total: out.length };
+  });
+  check("state buttons drive each card", stateResults.ok === stateResults.total, `${stateResults.ok}/${stateResults.total} clicks`);
+
+  // hover tracking on the first card
+  const first = page.locator(".gl-card").first();
+  const box = await first.locator(".gl-stage").boundingBox();
+  await page.mouse.move(box.x + box.width + 300, box.y + box.height / 2, { steps: 5 });
+  await page.waitForTimeout(500);
+  const px = await page.evaluate(() => parseFloat(window.__gallery.cards[0].api.parts["left-pupil"]._gsap.x));
+  check("hover: pupils track the cursor in the gallery", px > 3, `pupil x=${px.toFixed(2)}`);
+
+  // fps with every card animating in celebrate
+  await page.evaluate(() => window.__gallery.cards.forEach((c) => c.api.setState("celebrate")));
+  const perf = await page.evaluate(async () => {
+    const t = []; let last = performance.now();
+    await new Promise((res) => { const end = last + 3000; const tick = (now) => { t.push(now - last); last = now; now < end ? requestAnimationFrame(tick) : res(); }; requestAnimationFrame(tick); });
+    t.sort((a, b) => a - b);
+    return { fps: Math.round(1000 / (t.reduce((a, b) => a + b, 0) / t.length)), p95: t[Math.floor(t.length * 0.95)].toFixed(1) };
+  });
+  check("60fps with every visible card in celebrate", perf.fps >= 57, `${perf.fps} fps, p95 ${perf.p95} ms`);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/gallery-desktop.png` });
+  await page.evaluate(() => window.__gallery.cards.forEach((c) => c.api.setState("idle")));
+
+  // search
+  await page.fill("#search", "wizard");
+  await page.waitForTimeout(200);
+  const vis1 = await page.locator(".gl-card:not([hidden])").count();
+  await page.fill("#search", "spooked");
+  await page.waitForTimeout(200);
+  const vis2 = await page.evaluate(() => [...document.querySelectorAll(".gl-card:not([hidden])")].map((e) => e.dataset.name));
+  await page.fill("#search", "zzqq");
+  await page.waitForTimeout(200);
+  const empty = await page.locator("#empty").isVisible();
+  await page.fill("#search", "");
+  check("search by name", vis1 === 1, `"wizard" → ${vis1} card`);
+  check("search by personality text", vis2.length === 1 && vis2[0] === "ghost", `"spooked" → ${vis2.join(",")}`);
+  check("search with no match shows empty message", empty);
+
+  // categories
+  await page.click('#tabs button[data-cat="characters"]');
+  const nChars = await page.locator(".gl-card:not([hidden])").count();
+  await page.click('#tabs button[data-cat="objects"]');
+  const nObj = await page.locator(".gl-card:not([hidden])").count();
+  const emptyMsg = await page.locator("#empty").textContent();
+  await page.click('#tabs button[data-cat="all"]');
+  check("category tabs filter", nChars === info.n && nObj === 0, `characters=${nChars}, objects=${nObj} ("${emptyMsg}")`);
+
+  // copy code
+  await first.locator(".copy").click();
+  await page.waitForTimeout(200);
+  const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => window.__lastCopied));
+  check("copy-code button copies a working snippet", /import slime from .*slime\.js/.test(clip) && clip.includes("<Slime"), clip.split("\n")[1]);
+
+  // click poke from the gallery
+  const sb = await first.locator(".gl-stage").boundingBox();
+  await page.mouse.click(sb.x + sb.width / 2, sb.y + sb.height * 0.6);
+  await page.waitForTimeout(250);
+  check("click pokes a gallery card", (await page.evaluate(() => window.__gallery.cards[0].api.state)) === "happy");
+  await page.close();
+
+  // mobile
+  const m = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  m.on("pageerror", (e) => errors.push("mobile: " + e.message));
+  await m.goto(`${base}/index.html`);
+  await m.waitForFunction(() => window.__gallery);
+  await m.waitForTimeout(1200);
+  const sw = await m.evaluate(() => document.documentElement.scrollWidth);
+  const cols = await m.evaluate(() => getComputedStyle(document.getElementById("grid")).gridTemplateColumns.split(" ").length);
+  await m.screenshot({ path: `${OUT}/gallery-mobile-390.png` });
+  check("mobile 390px: single column, no overflow", sw <= 390 && cols === 1, `scrollWidth=${sw}, columns=${cols}`);
+  const fb = await m.locator(".gl-card .gl-stage").first().boundingBox();
+  await m.touchscreen.tap(fb.x + fb.width / 2, fb.y + fb.height * 0.6);
+  await m.waitForTimeout(250);
+  check("mobile: tap pokes a card", (await m.evaluate(() => window.__gallery.cards[0].api.state)) === "happy");
+  check("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+  await browser.close();
+});
+const failed = results.filter((r) => !r).length;
+console.log(`\n${results.length - failed}/${results.length} gallery checks passed`);
+process.exitCode = failed ? 1 : 0;

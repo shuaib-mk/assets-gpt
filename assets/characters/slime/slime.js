@@ -692,3 +692,13 @@ export function createSlime(container, options = {}) {
   gsap.set(api.parts["belly-shape"], { scaleY: 0.42 });
   return api;
 }
+
+export default {
+  name: "slime",
+  title: "Slime",
+  category: "characters",
+  nickname: "Bloop",
+  tagline: "Eager, wobbly, a little clumsy",
+  create: createSlime,
+  states: SLIME_STATES,
+};

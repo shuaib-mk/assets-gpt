@@ -1,10 +1,11 @@
-// End-to-end browser check for the Slime. Prints a PASS/FAIL report and saves screenshots.
-//   node tools/check-slime.mjs
+// End-to-end browser check for one character. Prints a PASS/FAIL report and saves screenshots.
+//   node tools/check-character.mjs <name>
 import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
 import { withServer } from "./serve.mjs";
 
-const OUT = ".checks/e2e";
+const NAME = process.argv[2] || "slime";
+const OUT = `.checks/e2e/${NAME}`;
 await mkdir(OUT, { recursive: true });
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -24,19 +25,25 @@ await withServer(async (base) => {
   // ---------------- desktop preview page ----------------
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   watch(page, "preview");
-  await page.goto(`${base}/assets/characters/slime/preview.html`);
-  await page.waitForFunction(() => window.slime && window.__fps);
+  await page.goto(`${base}/assets/characters/${NAME}/preview.html`);
+  await page.waitForFunction(() => window.character && window.__fps);
   await page.waitForTimeout(800);
+
+  // 0. structure: every body part is a separate named element with a pivot
+  const parts = await page.evaluate(() => Object.keys(window.character.parts));
+  const required = ["rig", "spin", "body", "head", "face", "left-eye", "right-eye", "left-pupil", "right-pupil", "left-eyelid", "right-eyelid", "left-blink", "right-blink", "mouth", "left-arm", "right-arm"];
+  const missing = required.filter((p) => !parts.includes(p));
+  check("rig: required named parts present", missing.length === 0, `${parts.length} named parts${missing.length ? ", missing " + missing.join(",") : ""}`);
 
   const getProps = () =>
     page.evaluate(() => {
-      const g = window.slime.parts;
+      const g = window.character.parts;
       return {
-        state: window.slime.state,
+        state: window.character.state,
         lpx: g["left-pupil"]._gsap.x, lpy: g["left-pupil"]._gsap.y,
         rpx: g["right-pupil"]._gsap.x,
         rigY: g.rig._gsap.y, armL: g["left-arm"]._gsap.rotation,
-        lean: g.lean._gsap.rotation, svgX: window.slime.el._gsap?.x ?? 0,
+        lean: g.lean._gsap.rotation, svgX: window.character.el._gsap?.x ?? 0,
       };
     });
   const parse = (v) => (typeof v === "string" ? parseFloat(v) : v);
@@ -45,7 +52,7 @@ await withServer(async (base) => {
   for (const s of STATES) {
     await page.click(`#states button[data-state="${s}"]`);
     await page.waitForTimeout(1300);
-    const st = await page.evaluate(() => window.slime.state);
+    const st = await page.evaluate(() => window.character.state);
     const fps = await page.evaluate(() => ({ ...window.__fps }));
     await page.locator("#stage").screenshot({ path: `${OUT}/state-${s}.png` });
     check(`button "${s}" sets state`, st === s, `state=${st}, ${fps.fps} fps, worst frame ${fps.worstFrameMs} ms`);
@@ -54,7 +61,7 @@ await withServer(async (base) => {
   await page.waitForTimeout(900);
 
   // 2. hover: pupils track the cursor
-  const box = await page.locator("#slime").boundingBox();
+  const box = await page.locator("#char").boundingBox();
   const cx = box.x + box.width / 2, cy = box.y + box.height * 0.45;
   const gaze = {};
   for (const [name, dx, dy] of [["left", -420, 0], ["right", 420, 0], ["up", 0, -380], ["down", 0, 380]]) {
@@ -73,20 +80,20 @@ await withServer(async (base) => {
 
   // 3. click / tap: squash bounce + happy, then back to idle
   await page.mouse.move(cx, cy + 40);
-  const before = await page.evaluate(() => window.slime.state);
+  const before = await page.evaluate(() => window.character.state);
   const trace = page.evaluate(() => new Promise((res) => {
     const out = [];
     const t0 = performance.now();
-    const tick = () => { out.push(window.slime.parts.rig._gsap.scaleY); performance.now() - t0 < 700 ? requestAnimationFrame(tick) : res(out); };
+    const tick = () => { out.push(window.character.parts.rig._gsap.scaleY); performance.now() - t0 < 700 ? requestAnimationFrame(tick) : res(out); };
     requestAnimationFrame(tick);
   }));
   await page.mouse.click(cx, cy + 40);
   const sy = await trace;
-  const afterClick = await page.evaluate(() => window.slime.state);
+  const afterClick = await page.evaluate(() => window.character.state);
   check("click: squash then stretch bounce", Math.min(...sy) < 0.85 && Math.max(...sy) > 1.08, `rig scaleY min ${Math.min(...sy).toFixed(2)} / max ${Math.max(...sy).toFixed(2)} in 700ms`);
   check("click: switches to happy", afterClick === "happy", `${before} → ${afterClick}`);
   await page.waitForTimeout(2600);
-  check("click: returns to previous state", (await page.evaluate(() => window.slime.state)) === before);
+  check("click: returns to previous state", (await page.evaluate(() => window.character.state)) === before);
 
   // 4. drag: lean toward motion; fast = scared; release springs home
   await page.mouse.move(cx, cy + 40);
@@ -118,7 +125,7 @@ await withServer(async (base) => {
   const scrubAt = async (v) => {
     await page.locator("#scrub").fill(String(v));
     await page.waitForTimeout(120);
-    return page.evaluate(() => ({ y: window.slime.parts.rig._gsap.y, paused: window.slime.paused }));
+    return page.evaluate(() => ({ y: window.character.parts.rig._gsap.y, paused: window.character.paused }));
   };
   const a = await scrubAt(0.05), b = await scrubAt(0.35), c = await scrubAt(0.35);
   check("scrub: slider pauses and drives progress", a.paused && Math.abs(parse(a.y) - parse(b.y)) > 5 && parse(b.y) === parse(c.y), `rig y @0.05=${parse(a.y).toFixed(1)}, @0.35=${parse(b.y).toFixed(1)}`);
@@ -126,7 +133,7 @@ await withServer(async (base) => {
 
   // 6. no popping: per-frame deltas across every state-to-state switch
   const pop = await page.evaluate(async (states) => {
-    const s = window.slime;
+    const s = window.character;
     const g = s.parts;
     const read = () => ({
       armL: g["left-arm"]._gsap.rotation, armR: g["right-arm"]._gsap.rotation, head: g.head._gsap.rotation,
@@ -179,16 +186,16 @@ await withServer(async (base) => {
   // ---------------- mobile 390px ----------------
   const m = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
   watch(m, "mobile");
-  await m.goto(`${base}/assets/characters/slime/preview.html`);
-  await m.waitForFunction(() => window.slime);
+  await m.goto(`${base}/assets/characters/${NAME}/preview.html`);
+  await m.waitForFunction(() => window.character);
   await m.waitForTimeout(900);
   const overflow = await m.evaluate(() => document.documentElement.scrollWidth);
   await m.screenshot({ path: `${OUT}/mobile-390.png`, fullPage: true });
   check("mobile 390px: no horizontal overflow", overflow <= 390, `scrollWidth=${overflow}`);
-  const sb = await m.locator("#slime").boundingBox();
+  const sb = await m.locator("#char").boundingBox();
   await m.touchscreen.tap(sb.x + sb.width / 2, sb.y + sb.height * 0.6);
   await m.waitForTimeout(300);
-  check("mobile: tap pokes to happy", (await m.evaluate(() => window.slime.state)) === "happy");
+  check("mobile: tap pokes to happy", (await m.evaluate(() => window.character.state)) === "happy");
   const tapTargets = await m.evaluate(() => [...document.querySelectorAll(".pv button")].every((b) => b.getBoundingClientRect().height >= 44));
   check("mobile: buttons are >= 44px tall", tapTargets);
   await m.close();
@@ -196,21 +203,21 @@ await withServer(async (base) => {
   // ---------------- React page ----------------
   const r = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   watch(r, "react");
-  await r.goto(`${base}/assets/characters/slime/react-preview.html`);
-  await r.waitForSelector('[data-testid="react-slime"] svg');
-  const count = await r.locator(".kiro-slime").count();
+  await r.goto(`${base}/assets/characters/${NAME}/react-preview.html`);
+  await r.waitForSelector('[data-testid="react-character"] svg');
+  const count = await r.locator(".kiro-character").count();
   await r.getByRole("button", { name: "celebrate" }).click();
   await r.waitForTimeout(1200);
   const logText = await r.locator(".pv-log").textContent();
   await r.screenshot({ path: `${OUT}/react.png` });
-  check("React: 3 independent <Slime/> instances mount (StrictMode)", count === 3, `found ${count} svgs`);
+  check("React: 3 independent instances mount (StrictMode)", count === 3, `found ${count} svgs`);
   check("React: state prop drives the rig + onStateChange fires", logText.includes("→ celebrate"), logText.split("\n")[0]);
   await r.close();
 
   // ---------------- exports page ----------------
   const e = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   watch(e, "exports");
-  await e.goto(`${base}/assets/characters/slime/exports.html`);
+  await e.goto(`${base}/assets/characters/${NAME}/exports.html`);
   await e.waitForFunction(() => window.__exports);
   await e.evaluate(() => window.__exports.ready);
   await e.waitForTimeout(1500);

@@ -7,31 +7,10 @@
   <link rel="stylesheet" href="../../../src/preview/preview.css" />
 </head>
 <body>
-  <main class="pv">
-    <header class="pv-head">
-      <h1>Slime <span>“Bloop”</span></h1>
-      <p>Rigged SVG + GSAP. Hover to make it look at you, click to poke it, drag it around (fling it fast to scare it).</p>
-    </header>
-
-    <section class="pv-stage" id="stage">
-      <div class="pv-char" id="slime"></div>
-      <div class="pv-fps" id="fps" aria-live="off">-- fps</div>
-    </section>
-
-    <section class="pv-controls">
-      <div class="pv-states" id="states" role="group" aria-label="Animation states"></div>
-      <div class="pv-row">
-        <button id="walkLeft" type="button">walk-left</button>
-        <button id="poke" type="button">poke()</button>
-        <button id="playPause" type="button">pause()</button>
-        <button id="lookDemo" type="button" aria-pressed="false">lookAt() demo</button>
-      </div>
-      <label class="pv-scrub"><span>scrub the <code id="scrubState">idle</code> loop</span>
-        <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" />
-      </label>
-      <pre class="pv-log" id="log" aria-live="polite"></pre>
-    </section>
-  </main>
-  <script type="module" src="./preview.js"></script>
+  <script type="module">
+    import character from "./slime.js";
+    import { renderCharacterPreview } from "../../../src/preview/character-preview.js";
+    renderCharacterPreview(character);
+  </script>
 </body>
 </html>
