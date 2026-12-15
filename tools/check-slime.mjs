@@ -1,0 +1,241 @@
+// End-to-end browser check for the Slime. Prints a PASS/FAIL report and saves screenshots.
+//   node tools/check-slime.mjs
+import { chromium } from "playwright";
+import { mkdir } from "node:fs/promises";
+import { withServer } from "./serve.mjs";
+
+const OUT = ".checks/e2e";
+await mkdir(OUT, { recursive: true });
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  — " + detail : ""}`);
+};
+const STATES = ["idle", "happy", "sad", "celebrate", "thinking", "wave", "walk", "sleep"];
+
+await withServer(async (base) => {
+  const browser = await chromium.launch({ args: ["--enable-gpu-rasterization", "--ignore-gpu-blocklist"] });
+  const errors = [];
+  const watch = (page, label) => {
+    page.on("pageerror", (e) => errors.push(`${label}: ${e.message}`));
+    page.on("console", (m) => m.type() === "error" && errors.push(`${label}: ${m.text()}`));
+  };
+
+  // ---------------- desktop preview page ----------------
+  const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  watch(page, "preview");
+  await page.goto(`${base}/assets/characters/slime/preview.html`);
+  await page.waitForFunction(() => window.slime && window.__fps);
+  await page.waitForTimeout(800);
+
+  const getProps = () =>
+    page.evaluate(() => {
+      const g = window.slime.parts;
+      return {
+        state: window.slime.state,
+        lpx: g["left-pupil"]._gsap.x, lpy: g["left-pupil"]._gsap.y,
+        rpx: g["right-pupil"]._gsap.x,
+        rigY: g.rig._gsap.y, armL: g["left-arm"]._gsap.rotation,
+        lean: g.lean._gsap.rotation, svgX: window.slime.el._gsap?.x ?? 0,
+      };
+    });
+  const parse = (v) => (typeof v === "string" ? parseFloat(v) : v);
+
+  // 1. every state button
+  for (const s of STATES) {
+    await page.click(`#states button[data-state="${s}"]`);
+    await page.waitForTimeout(1300);
+    const st = await page.evaluate(() => window.slime.state);
+    const fps = await page.evaluate(() => ({ ...window.__fps }));
+    await page.locator("#stage").screenshot({ path: `${OUT}/state-${s}.png` });
+    check(`button "${s}" sets state`, st === s, `state=${st}, ${fps.fps} fps, worst frame ${fps.worstFrameMs} ms`);
+  }
+  await page.click('#states button[data-state="idle"]');
+  await page.waitForTimeout(900);
+
+  // 2. hover: pupils track the cursor
+  const box = await page.locator("#slime").boundingBox();
+  const cx = box.x + box.width / 2, cy = box.y + box.height * 0.45;
+  const gaze = {};
+  for (const [name, dx, dy] of [["left", -420, 0], ["right", 420, 0], ["up", 0, -380], ["down", 0, 380]]) {
+    await page.mouse.move(cx + dx, cy + dy, { steps: 6 });
+    await page.waitForTimeout(450);
+    const p = await getProps();
+    gaze[name] = { x: parse(p.lpx), y: parse(p.lpy) };
+  }
+  check("hover: pupils look left", gaze.left.x < -3, `x=${gaze.left.x.toFixed(2)}`);
+  check("hover: pupils look right", gaze.right.x > 3, `x=${gaze.right.x.toFixed(2)}`);
+  check("hover: pupils look up", gaze.up.y < -3, `y=${gaze.up.y.toFixed(2)}`);
+  check("hover: pupils look down", gaze.down.y > 3, `y=${gaze.down.y.toFixed(2)}`);
+  await page.mouse.move(cx + 300, cy - 200);
+  await page.waitForTimeout(300);
+  await page.locator("#stage").screenshot({ path: `${OUT}/hover-look-up-right.png` });
+
+  // 3. click / tap: squash bounce + happy, then back to idle
+  await page.mouse.move(cx, cy + 40);
+  const before = await page.evaluate(() => window.slime.state);
+  const trace = page.evaluate(() => new Promise((res) => {
+    const out = [];
+    const t0 = performance.now();
+    const tick = () => { out.push(window.slime.parts.rig._gsap.scaleY); performance.now() - t0 < 700 ? requestAnimationFrame(tick) : res(out); };
+    requestAnimationFrame(tick);
+  }));
+  await page.mouse.click(cx, cy + 40);
+  const sy = await trace;
+  const afterClick = await page.evaluate(() => window.slime.state);
+  check("click: squash then stretch bounce", Math.min(...sy) < 0.85 && Math.max(...sy) > 1.08, `rig scaleY min ${Math.min(...sy).toFixed(2)} / max ${Math.max(...sy).toFixed(2)} in 700ms`);
+  check("click: switches to happy", afterClick === "happy", `${before} → ${afterClick}`);
+  await page.waitForTimeout(2600);
+  check("click: returns to previous state", (await page.evaluate(() => window.slime.state)) === before);
+
+  // 4. drag: lean toward motion; fast = scared; release springs home
+  await page.mouse.move(cx, cy + 40);
+  await page.mouse.down();
+  for (let i = 1; i <= 20; i++) {
+    await page.mouse.move(cx + i * 6, cy + 40, { steps: 1 });
+    await page.waitForTimeout(30);
+  }
+  const slow = await getProps();
+  check("drag slow: dragged face", slow.state === "dragged", `state=${slow.state}`);
+  check("drag slow: leans toward drag (right)", parse(slow.lean) > 0.5, `lean=${parse(slow.lean).toFixed(2)}°`);
+  for (let i = 1; i <= 8; i++) {
+    await page.mouse.move(cx + 120 - i * 50, cy + 40, { steps: 1 });
+    await page.waitForTimeout(16);
+  }
+  await page.waitForTimeout(60);
+  const fast = await getProps();
+  await page.locator("#stage").screenshot({ path: `${OUT}/drag-fast-scared.png` });
+  check("drag fast: scared face", fast.state === "scared", `state=${fast.state}`);
+  check("drag fast: leans toward drag (left)", parse(fast.lean) < -0.5, `lean=${parse(fast.lean).toFixed(2)}°`);
+  await page.mouse.up();
+  await page.waitForTimeout(1500);
+  const home = await getProps();
+  check("release: springs home and restores state", Math.abs(parse(home.svgX)) < 1 && home.state === "idle", `x=${parse(home.svgX).toFixed(2)}, state=${home.state}`);
+
+  // 5. scrub: slider drives loop progress
+  await page.click('#states button[data-state="happy"]');
+  await page.waitForTimeout(1000);
+  const scrubAt = async (v) => {
+    await page.locator("#scrub").fill(String(v));
+    await page.waitForTimeout(120);
+    return page.evaluate(() => ({ y: window.slime.parts.rig._gsap.y, paused: window.slime.paused }));
+  };
+  const a = await scrubAt(0.05), b = await scrubAt(0.35), c = await scrubAt(0.35);
+  check("scrub: slider pauses and drives progress", a.paused && Math.abs(parse(a.y) - parse(b.y)) > 5 && parse(b.y) === parse(c.y), `rig y @0.05=${parse(a.y).toFixed(1)}, @0.35=${parse(b.y).toFixed(1)}`);
+  await page.click("#playPause");
+
+  // 6. no popping: per-frame deltas across every state-to-state switch
+  const pop = await page.evaluate(async (states) => {
+    const s = window.slime;
+    const g = s.parts;
+    const read = () => ({
+      armL: g["left-arm"]._gsap.rotation, armR: g["right-arm"]._gsap.rotation, head: g.head._gsap.rotation,
+      sx: g.rig._gsap.scaleX, sy: g.rig._gsap.scaleY, eyeO: Number(getComputedStyle(g["left-eye-open"]).opacity),
+      happyO: Number(getComputedStyle(g["left-eye-happy"]).opacity), lid: g["left-eyelid"]._gsap.scaleY,
+    });
+    const num = (v) => (typeof v === "string" ? parseFloat(v) : v);
+    let worst = { rot: 0, scale: 0, op: 0, where: "" };
+    for (const from of states) for (const to of states) {
+      if (from === to) continue;
+      s.setState(from, { immediate: true });
+      await new Promise((r) => setTimeout(r, 120));
+      s.setState(to);
+      let prev = read();
+      for (let f = 0; f < 50; f++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const cur = read();
+        const rot = Math.max(...["armL", "armR", "head"].map((k) => Math.abs(num(cur[k]) - num(prev[k]))));
+        const sc = Math.max(Math.abs(num(cur.sx) - num(prev.sx)), Math.abs(num(cur.sy) - num(prev.sy)), Math.abs(num(cur.lid) - num(prev.lid)));
+        const op = Math.max(Math.abs(cur.eyeO - prev.eyeO), Math.abs(cur.happyO - prev.happyO));
+        if (rot > worst.rot) worst = { ...worst, rot, rotWhere: `${from}→${to}` };
+        if (sc > worst.scale) worst = { ...worst, scale: sc, scaleWhere: `${from}→${to}` };
+        if (op > worst.op) worst = { ...worst, op, opWhere: `${from}→${to}` };
+        prev = cur;
+      }
+    }
+    s.setState("idle");
+    return worst;
+  }, STATES);
+  check("transitions: no rotation pops (all 56 state pairs)", pop.rot < 30, `worst ${pop.rot.toFixed(1)}°/frame (${pop.rotWhere})`);
+  check("transitions: no scale/eyelid pops", pop.scale < 0.2, `worst ${pop.scale.toFixed(3)}/frame (${pop.scaleWhere})`);
+  check("transitions: no opacity pops", pop.op < 0.5, `worst ${pop.op.toFixed(2)}/frame (${pop.opWhere})`);
+
+  // 7. frame rate under load: 3s of celebrate (most expensive state)
+  await page.click('#states button[data-state="celebrate"]');
+  const perf = await page.evaluate(async () => {
+    const t = [];
+    let last = performance.now();
+    await new Promise((res) => {
+      const end = last + 3000;
+      const tick = (now) => { t.push(now - last); last = now; now < end ? requestAnimationFrame(tick) : res(); };
+      requestAnimationFrame(tick);
+    });
+    t.sort((a, b) => a - b);
+    return { fps: Math.round(1000 / (t.reduce((a, b) => a + b, 0) / t.length)), p95: t[Math.floor(t.length * 0.95)].toFixed(1), frames: t.length };
+  });
+  check("60fps: celebrate for 3s", perf.fps >= 58, `${perf.fps} fps avg, p95 frame ${perf.p95} ms over ${perf.frames} frames`);
+  await page.close();
+
+  // ---------------- mobile 390px ----------------
+  const m = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+  watch(m, "mobile");
+  await m.goto(`${base}/assets/characters/slime/preview.html`);
+  await m.waitForFunction(() => window.slime);
+  await m.waitForTimeout(900);
+  const overflow = await m.evaluate(() => document.documentElement.scrollWidth);
+  await m.screenshot({ path: `${OUT}/mobile-390.png`, fullPage: true });
+  check("mobile 390px: no horizontal overflow", overflow <= 390, `scrollWidth=${overflow}`);
+  const sb = await m.locator("#slime").boundingBox();
+  await m.touchscreen.tap(sb.x + sb.width / 2, sb.y + sb.height * 0.6);
+  await m.waitForTimeout(300);
+  check("mobile: tap pokes to happy", (await m.evaluate(() => window.slime.state)) === "happy");
+  const tapTargets = await m.evaluate(() => [...document.querySelectorAll(".pv button")].every((b) => b.getBoundingClientRect().height >= 44));
+  check("mobile: buttons are >= 44px tall", tapTargets);
+  await m.close();
+
+  // ---------------- React page ----------------
+  const r = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+  watch(r, "react");
+  await r.goto(`${base}/assets/characters/slime/react-preview.html`);
+  await r.waitForSelector('[data-testid="react-slime"] svg');
+  const count = await r.locator(".kiro-slime").count();
+  await r.getByRole("button", { name: "celebrate" }).click();
+  await r.waitForTimeout(1200);
+  const logText = await r.locator(".pv-log").textContent();
+  await r.screenshot({ path: `${OUT}/react.png` });
+  check("React: 3 independent <Slime/> instances mount (StrictMode)", count === 3, `found ${count} svgs`);
+  check("React: state prop drives the rig + onStateChange fires", logText.includes("→ celebrate"), logText.split("\n")[0]);
+  await r.close();
+
+  // ---------------- exports page ----------------
+  const e = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  watch(e, "exports");
+  await e.goto(`${base}/assets/characters/slime/exports.html`);
+  await e.waitForFunction(() => window.__exports);
+  await e.evaluate(() => window.__exports.ready);
+  await e.waitForTimeout(1500);
+  await e.click('#states button[data-state="wave"]');
+  await e.waitForTimeout(1500);
+  const rv = await e.evaluate(() => {
+    const c = document.getElementById("rv");
+    const d = document.createElement("canvas");
+    d.width = c.width; d.height = c.height;
+    const ctx = d.getContext("2d");
+    ctx.drawImage(c, 0, 0);
+    const px = ctx.getImageData(0, 0, d.width, d.height).data;
+    let ink = 0;
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 0) ink++;
+    return ink / (px.length / 4);
+  });
+  const logE = await e.locator("#log").textContent();
+  await e.screenshot({ path: `${OUT}/exports.png`, fullPage: true });
+  check("exports: Rive canvas draws via state machine", rv > 0.1, `coverage ${(rv * 100).toFixed(1)}%; ${logE.split("\n").find((l) => l.startsWith("rive:")) || ""}`);
+  await e.close();
+
+  check("no console errors on any page", errors.length === 0, errors.slice(0, 5).join(" | "));
+  await browser.close();
+});
+
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+process.exitCode = failed.length ? 1 : 0;
