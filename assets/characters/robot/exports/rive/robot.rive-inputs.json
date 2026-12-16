@@ -1,0 +1,27 @@
+{
+  "artboard": "Robot",
+  "stateMachine": "State Machine",
+  "signature": {
+    "animation": "signature",
+    "durationMs": 1500
+  },
+  "exitAtLoopEnd": [
+    "celebrate"
+  ],
+  "inputs": {
+    "mood": {
+      "idle": 0,
+      "happy": 1,
+      "sad": 2,
+      "celebrate": 3,
+      "thinking": 4,
+      "wave": 5,
+      "walk": 6,
+      "sleep": 7,
+      "walk-left": 8
+    },
+    "lookX": "number -100..100",
+    "lookY": "number -100..100",
+    "poke": "trigger"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+tools/.venv/
+.checks/
+dist/
+__pycache__/

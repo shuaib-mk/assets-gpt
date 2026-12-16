@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "lottie-animator": {
+      "commit": "f8ed935cb1b1a7430b77d2ca798c83c44aa23086",
+      "computedHash": "0236655350083da815a45908458f0d005c9621dee20a2a8037cefa06744385a3",
+      "skillPath": "skills/lottie-animator/SKILL.md",
+      "source": "obeskay/lottie-animator-skill",
+      "sourceType": "github"
+    },
+    "rive-animator": {
+      "commit": "28033b7e0bd79b887db8223bb4570ac53b36dc48",
+      "computedHash": "23b535882f656433664b1a6add73d0d5bdbd76046d53be543eb13ad3416f28c1",
+      "skillPath": "skills/rive-animator/SKILL.md",
+      "source": "obeskay/rive-animator-skill",
+      "sourceType": "github"
+    },
+    "text-to-lottie": {
+      "commit": "3c72912fad543897f90045ed4d355813837927fc",
+      "computedHash": "49a3dc9d0590d8a4b51cb6fef9da6b3cd124445291d8d50beedde61532cbbde4",
+      "skillPath": "skills/text-to-lottie/SKILL.md",
+      "source": "diffusionstudio/lottie",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
