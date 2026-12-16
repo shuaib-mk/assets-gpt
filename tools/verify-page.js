@@ -30,6 +30,21 @@ window.__verify = {
     });
     return { frames: dot.totalFrames };
   },
+  dotIds() {
+    return (dot.manifest?.animations || []).map((a) => a.id);
+  },
+  async dotUse(id) {
+    await new Promise((res) => {
+      const done = () => { dot.removeEventListener("load", done); res(); };
+      dot.addEventListener("load", done);
+      dot.loadAnimation(id);
+      setTimeout(res, 1500);
+    });
+    return dot.totalFrames;
+  },
+  dotFrames() {
+    return dot.totalFrames;
+  },
   async frameDot(f) {
     dot.setFrame(f);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));

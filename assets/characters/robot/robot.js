@@ -12,6 +12,9 @@
  *           boings after every stop, the bulb shows its mood.
  *
  * Eyes and mouth glow on the screen (cyan sclera, cyan arcs, cyan mouth).
+ *
+ * Signature: antenna sparks. The antenna shoots up, the bulb crackles, lightning bolts
+ * fly, the robot jolts with wide eyes and then grins.
  */
 import { gsap } from "gsap";
 import { createCharacter } from "../../../src/rig/character.js";
@@ -28,6 +31,8 @@ const C = {
   white: FX.white,
 };
 
+const SPARKS = [0, 1, 2, 3, 4];
+const bolt = (x, y) => `M${x - 2} ${y - 7}L${x + 3} ${y - 1}L${x - 1} ${y}L${x + 2} ${y + 7}L${x - 3} ${y + 1}L${x + 1} ${y}Z`;
 const EYE = { cx: [102, 138], cy: 96, rx: 12, ry: 14 };
 const MOUTH = { cx: 120, cy: 121, s: 0.55 };
 const FXPOS = {
@@ -92,6 +97,7 @@ function markup(u) {
       <g data-part="antenna">
         <rect x="117" y="30" width="6" height="26" rx="3" fill="${C.blue[2]}"/>
         <g data-part="bulb-glow"><circle cx="120" cy="27" r="18" fill="url(#${u}-bulbglow)"/></g>
+        ${SPARKS.map((i) => `<g data-part="spark-${i}"><path d="${bolt(120, 27)}" fill="${i % 2 ? C.glow[1] : C.gold[0]}" stroke="${C.gold[2]}" stroke-width="1" stroke-linejoin="round"/></g>`).join("")}
         <g data-part="bulb"><circle cx="120" cy="27" r="9" fill="url(#${u}-bulb)"/><circle cx="117" cy="24" r="2.6" fill="${C.white}" opacity="0.8"/></g>
       </g>
       <rect x="55" y="82" width="14" height="30" rx="6" fill="${C.blue[2]}"/>
@@ -142,6 +148,7 @@ const origins = {
   antenna: [120, 54],
   bulb: [120, 27],
   "bulb-glow": [120, 27],
+  ...Object.fromEntries(SPARKS.map((i) => [`spark-${i}`, [120, 27]])),
   "chest-light": [110, 173],
   "chest-bars": [121, 172],
   "left-cheek": [87, 115],
@@ -174,6 +181,7 @@ const rest = {
     antenna: { rotation: 0, scaleY: 1 },
     bulb: { scaleX: 1, scaleY: 1, opacity: 1 },
     "bulb-glow": { scaleX: 0.8, scaleY: 0.8, opacity: 0.55 },
+    ...Object.fromEntries(SPARKS.map((i) => [`spark-${i}`, { x: 0, y: 0, rotation: 0, scaleX: 0.4, scaleY: 0.4, opacity: 0 }])),
     "chest-light": { scaleX: 1, scaleY: 1, opacity: 1 },
     "chest-bars": { scaleX: 1, opacity: 1 },
     ...cheeks({ opacity: 1, scaleX: 0.9, scaleY: 0.9 }),
@@ -437,6 +445,39 @@ const states = {
     },
   },
 
+  // signature: antenna sparks. Antenna shoots up, the bulb crackles, bolts fly, the robot jolts.
+  signature: {
+    duration: 1.5,
+    blink: false,
+    pose: { look: [0, -0.4], morph: { mouth: "scared" }, parts: { ...EYES.wide, "left-arm": { rotation: 60 }, "right-arm": { rotation: -60 } } },
+    loop(tl, { P, morph, shapes, shapeToObj }) {
+      tl.to(P.antenna, { scaleY: 1.3, duration: 0.12, ease: "back.out(3)" }, 0).to(P.antenna, { scaleY: 1, duration: 0.5, ease: "elastic.out(1.2, 0.35)" }, 0.9);
+      // crackle: bulb and glow strobe
+      [0.1, 0.22, 0.34, 0.5, 0.62].forEach((t, i) => {
+        tl.to(P.bulb, { scaleX: 1.5, scaleY: 1.5, duration: 0.05, ease: "power3.out" }, t).to(P.bulb, { scaleX: 1.05, scaleY: 1.05, duration: 0.07, ease: "power2.in" }, t + 0.05);
+        tl.to(P["bulb-glow"], { scaleX: 1.9 - i * 0.08, scaleY: 1.9 - i * 0.08, opacity: 1, duration: 0.05, ease: "power3.out" }, t).to(P["bulb-glow"], { scaleX: 1, scaleY: 1, opacity: 0.6, duration: 0.07, ease: "power2.in" }, t + 0.05);
+      });
+      SPARKS.forEach((_, i) => {
+        const a = -Math.PI / 2 + (i - (SPARKS.length - 1) / 2) * 0.62;
+        const el = P[`spark-${i}`];
+        const t0 = 0.1 + (i % 3) * 0.12;
+        tl.set(el, { x: 0, y: 0, scaleX: 0.4, scaleY: 0.4, opacity: 1, rotation: (a * 180) / Math.PI + 90 }, t0);
+        tl.to(el, { x: Math.cos(a) * 30, y: Math.sin(a) * 30, scaleX: 1, scaleY: 1, duration: 0.28, ease: "power3.out" }, t0);
+        tl.to(el, { opacity: 0, scaleX: 0.5, scaleY: 0.5, duration: 0.16, ease: "power2.in" }, t0 + 0.22);
+        tl.set(el, { x: 0, y: 0 }, 1.45);
+      });
+      // electric jolt: rapid shake, then a relieved happy bounce
+      tl.to(P.spin, { keyframes: Array.from({ length: 8 }, (_, k) => ({ rotation: k % 2 ? -3 : 3, duration: 0.045, ease: "sine.inOut" })).concat([{ rotation: 0, duration: 0.1, ease: "sine.out" }]) }, 0.1);
+      tl.to(P.rig, { ...sq(-0.08), duration: 0.12, ease: "power2.out" }, 0.1).to(P.rig, { ...sq(0.1), duration: 0.3, ease: "power2.inOut" }, 0.6).to(P.rig, { scaleX: 1, scaleY: 1, duration: 0.5, ease: "elastic.out(1, 0.45)" }, 0.9);
+      tl.to(P["left-arm"], { rotation: 150, duration: 0.14, ease: "back.out(2)" }, 0.1).to(P["left-arm"], { rotation: 60, duration: 0.5, ease: "back.out(1.6)" }, 0.8);
+      tl.to(P["right-arm"], { rotation: -150, duration: 0.14, ease: "back.out(2)" }, 0.1).to(P["right-arm"], { rotation: -60, duration: 0.5, ease: "back.out(1.6)" }, 0.8);
+      tl.to(P["chest-light"], { scaleX: 1.4, scaleY: 1.4, duration: 0.06, yoyo: true, repeat: 5, ease: "sine.inOut" }, 0.1);
+      tl.to(P["chest-bars"], { scaleX: 0.2, duration: 0.06, yoyo: true, repeat: 7, ease: "power2.inOut" }, 0.1);
+      tl.to(morph.mouth, { ...shapeToObj(shapes.mouth.grin), duration: 0.3, ease: "back.out(2)" }, 0.85);
+      tl.to([P["left-pupil"], P["right-pupil"]], { scaleX: 0.7, scaleY: 0.7, duration: 0.08, ease: "power2.out" }, 0.1).to([P["left-pupil"], P["right-pupil"]], { scaleX: 1, scaleY: 1, duration: 0.4, ease: "back.out(2)" }, 0.85);
+    },
+  },
+
   ...reactions({
     armsUp: [160, -160],
     armsOut: [60, -60],
@@ -488,5 +529,5 @@ export default {
   category: "characters",
   tagline: "Precise, cheerful, a bit jittery",
   create: createRobot,
-  states: ROBOT_STATES,
+  states: [...ROBOT_STATES, "signature"],
 };

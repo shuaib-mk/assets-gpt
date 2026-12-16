@@ -1,8 +1,13 @@
 {
   "artboard": "Knight",
   "stateMachine": "State Machine",
+  "signature": {
+    "animation": "signature",
+    "durationMs": 1700
+  },
+  "exitAtLoopEnd": [],
   "inputs": {
-    "state": {
+    "mood": {
       "idle": 0,
       "happy": 1,
       "sad": 2,
@@ -13,7 +18,8 @@
       "sleep": 7,
       "walk-left": 8
     },
-    "lookX": "-100..100",
-    "lookY": "-100..100"
+    "lookX": "number -100..100",
+    "lookY": "number -100..100",
+    "poke": "trigger"
   }
 }

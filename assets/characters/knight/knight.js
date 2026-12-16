@@ -14,6 +14,9 @@
  *
  * Rig notes: the shield and sword are their own parts pivoting at the hands, so the
  * arms can swing freely while poses keep the props upright.
+ *
+ * Signature: sword flourish. Raises the sword, twirls it a full turn, plants it with a
+ * shield bash and a gleam of sparkles.
  */
 import { gsap } from "gsap";
 import { createCharacter } from "../../../src/rig/character.js";
@@ -418,6 +421,26 @@ const states = {
     },
   },
 
+  // signature: sword flourish. Raise, twirl the sword a full turn, plant it with a shield bash and a gleam.
+  signature: {
+    duration: 1.7,
+    blink: false,
+    pose: { look: [0.2, -0.3], morph: { mouth: "grin" }, parts: { ...cheeks({ scaleX: 1.1, scaleY: 1.1 }), "right-arm": { rotation: -120 }, sword: { rotation: 130 }, ...SPARKLES_ON } },
+    loop(tl, { P }) {
+      tl.to(P.rig, { ...sq(0.12), duration: 0.16, ease: "power2.out" }, 0).to(P.rig, { ...sq(-0.06), duration: 0.2, ease: "back.out(2)" }, 0.16);
+      tl.to(P["right-arm"], { rotation: -165, duration: 0.25, ease: "back.out(1.8)" }, 0);
+      tl.to(P.sword, { rotation: 130 + 360, duration: 0.6, ease: "power2.inOut" }, 0.2).set(P.sword, { rotation: 130 }, 0.8);
+      // plant + shield bash
+      tl.to(P["right-arm"], { rotation: -150, duration: 0.25, ease: "power3.in" }, 0.85);
+      tl.to(P.spin, { rotation: -5, duration: 0.12, ease: "power2.out" }, 0.95).to(P.spin, { rotation: 0, duration: 0.5, ease: "elastic.out(1, 0.45)" }, 1.07);
+      tl.to(P["left-arm"], { rotation: 60, x: -6, duration: 0.14, ease: "power3.out" }, 0.95).to(P["left-arm"], { rotation: 16, x: 0, duration: 0.5, ease: "back.out(1.6)" }, 1.1);
+      tl.to(P.rig, { ...sq(0.14), duration: 0.08, ease: "power2.out" }, 1.08).to(P.rig, { scaleX: 1, scaleY: 1, duration: 0.45, ease: "elastic.out(1.1, 0.4)" }, 1.16);
+      tl.to(P.plume, { keyframes: [{ rotation: -26, duration: 0.25, ease: "power2.out" }, { rotation: 20, duration: 0.35, ease: "sine.inOut" }, { rotation: -16, duration: 0.3, ease: "sine.inOut" }, { rotation: 6, duration: 0.3, ease: "sine.inOut" }, { rotation: 0, duration: 0.3, ease: "sine.out" }] }, 0);
+      tl.to(P.head, { rotation: 6, duration: 0.3, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0.9);
+      loops.sparkles(tl, P, 1.7);
+    },
+  },
+
   ...reactions({
     armsUp: [160, -160],
     armsOut: [62, -62],
@@ -475,5 +498,5 @@ export default {
   category: "characters",
   tagline: "Brave, earnest, a little top-heavy",
   create: createKnight,
-  states: KNIGHT_STATES,
+  states: [...KNIGHT_STATES, "signature"],
 };

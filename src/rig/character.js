@@ -235,8 +235,9 @@ export function createCharacter(container, def, options = {}) {
     blinkMode = st.blink ?? true;
     trackMode = st.track ?? true;
 
-    if (o.hold && o.then) {
-      returnCall = gsap.delayedCall(o.hold, () => setState(o.then, { direction: o.thenDirection }));
+    const hold = o.once ? transitionTime + (st.duration || 1) : o.hold;
+    if (hold && o.then) {
+      returnCall = gsap.delayedCall(hold, () => setState(o.then, { direction: o.thenDirection }));
     }
     if (previous !== name || o.direction) emit("statechange", { state: name, previous, direction: o.direction || "right" });
     return api;
@@ -339,19 +340,26 @@ export function createCharacter(container, def, options = {}) {
   gsap.ticker.add(render);
 
   // ---------- poke (click / tap / Enter) ----------
+  // With a `signature` state the poke plays it once and returns to the previous
+  // state; without one it falls back to a squash bounce into `happy`.
   function poke() {
     if (dragging) return api;
-    const back = baseState === "happy" ? "idle" : baseState;
+    const sig = def.states.signature ? "signature" : null;
+    const back = baseState === "happy" || baseState === sig ? "idle" : baseState;
     const backDir = stateCtx.dir === -1 && baseState === "walk" ? "left" : undefined;
-    setState("happy", {
-      transient: true,
-      hold: 1.8,
-      then: back,
-      thenDirection: backDir,
-      intro: (ctx) => def.pokeIntro(ctx),
-      introExclude: def.pokeExclude || [],
-    });
-    emit("poke", {});
+    if (sig) {
+      setState(sig, { transient: true, once: true, then: back, thenDirection: backDir, duration: def.signatureLead ?? 0.25 });
+    } else {
+      setState("happy", {
+        transient: true,
+        hold: 1.8,
+        then: back,
+        thenDirection: backDir,
+        intro: (ctx) => def.pokeIntro(ctx),
+        introExclude: def.pokeExclude || [],
+      });
+    }
+    emit("poke", { signature: !!sig });
     return api;
   }
 

@@ -10,6 +10,9 @@
  *   Light: top-left. Radial clay gradients, 35% gloss on head, soft ground shadow.
  *   Personality: curious, smug, easily delighted. Ears and tail tip always react a
  *           beat after the head; the tail tip lags the tail base (follow-through).
+ *
+ * Signature: the big stretch. Rises tall with paws overhead, a huge yawn with eyes
+ * shut, then a full-body shake with ear flicks.
  */
 import { gsap } from "gsap";
 import { createCharacter } from "../../../src/rig/character.js";
@@ -443,6 +446,33 @@ const states = {
     },
   },
 
+  // signature: the big stretch. Rises on tiptoe, arms up, huge yawn with eyes shut, then a full-body shake.
+  signature: {
+    duration: 2.0,
+    blink: false,
+    pose: { look: [0, -0.5], parts: { "left-ear": { rotation: -8 }, "right-ear": { rotation: 8 } } },
+    loop(tl, { P, morph, shapes, shapeToObj }) {
+      tl.to(P.rig, { scaleY: 1.14, scaleX: 0.92, y: -4, duration: 0.55, ease: "power2.inOut" }, 0).to(P.rig, { scaleY: 1, scaleX: 1, y: 0, duration: 0.3, ease: "back.out(2)" }, 0.95);
+      tl.to(P["left-arm"], { rotation: 170, duration: 0.5, ease: "power2.inOut" }, 0).to(P["left-arm"], { rotation: 12, duration: 0.4, ease: "back.out(1.6)" }, 0.95);
+      tl.to(P["right-arm"], { rotation: -170, duration: 0.5, ease: "power2.inOut" }, 0).to(P["right-arm"], { rotation: -12, duration: 0.4, ease: "back.out(1.6)" }, 0.95);
+      tl.to(P.head, { rotation: -6, y: -3, duration: 0.5, ease: "power2.inOut" }, 0).to(P.head, { rotation: 0, y: 0, duration: 0.3, ease: "power2.out" }, 0.95);
+      // yawn: eyes squeeze shut, mouth opens wide
+      tl.to([P["left-eye-open"], P["right-eye-open"]], { scaleY: 0.1, opacity: 0, duration: 0.2, ease: "power2.in" }, 0.25);
+      tl.to([P["left-eye-closed"], P["right-eye-closed"]], { scaleX: 1, scaleY: 1, opacity: 1, duration: 0.25, ease: "back.out(2)" }, 0.3);
+      tl.to(morph.mouth, { ...shapeToObj(shapes.mouth.open), duration: 0.35, ease: "power2.out" }, 0.3).to(morph.mouth, { ...shapeToObj(shapes.mouth.smile), duration: 0.3, ease: "back.out(2)" }, 0.95);
+      tl.to(P.mouth, { scaleY: 1.3, scaleX: 1.1, duration: 0.35, ease: "power2.out" }, 0.3).to(P.mouth, { scaleY: 1, scaleX: 1, duration: 0.3, ease: "back.out(2)" }, 0.95);
+      tl.to([P["left-eye-closed"], P["right-eye-closed"]], { scaleX: 0.7, scaleY: 0.7, opacity: 0, duration: 0.15, ease: "power2.in" }, 0.95);
+      tl.to([P["left-eye-open"], P["right-eye-open"]], { scaleY: 1, opacity: 1, duration: 0.25, ease: "back.out(2)" }, 1.0);
+      tl.to(P.tail, { rotation: -50, duration: 0.5, ease: "power2.inOut" }, 0).to(P.tail, { rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 1.0);
+      tl.to(P["tail-tip"], { rotation: 30, duration: 0.5, ease: "power2.inOut" }, 0).to(P["tail-tip"], { rotation: 0, duration: 0.7, ease: "elastic.out(1, 0.4)" }, 1.0);
+      // full-body shake
+      tl.to(P.spin, { keyframes: [{ rotation: 6, duration: 0.07, ease: "sine.inOut" }, { rotation: -6, duration: 0.07, ease: "sine.inOut" }, { rotation: 5, duration: 0.07, ease: "sine.inOut" }, { rotation: -4, duration: 0.07, ease: "sine.inOut" }, { rotation: 2, duration: 0.07, ease: "sine.inOut" }, { rotation: 0, duration: 0.1, ease: "sine.out" }] }, 1.3);
+      tl.to(P["left-ear"], { keyframes: [{ rotation: -22, duration: 0.07 }, { rotation: 10, duration: 0.07 }, { rotation: -14, duration: 0.07 }, { rotation: -8, duration: 0.2, ease: "elastic.out(1, 0.4)" }] }, 1.3);
+      tl.to(P["right-ear"], { keyframes: [{ rotation: 22, duration: 0.07 }, { rotation: -10, duration: 0.07 }, { rotation: 14, duration: 0.07 }, { rotation: 8, duration: 0.2, ease: "elastic.out(1, 0.4)" }] }, 1.3);
+      tl.to([P["left-whiskers"], P["right-whiskers"]], { rotation: (i) => (i ? -8 : 8), duration: 0.07, yoyo: true, repeat: 5, ease: "sine.inOut" }, 1.3);
+    },
+  },
+
   ...reactions({
     armsUp: [160, -160],
     armsOut: [62, -62],
@@ -494,5 +524,5 @@ export default {
   category: "characters",
   tagline: "Curious, smug, easily delighted",
   create: createCat,
-  states: CAT_STATES,
+  states: [...CAT_STATES, "signature"],
 };

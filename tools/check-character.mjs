@@ -78,22 +78,33 @@ await withServer(async (base) => {
   await page.waitForTimeout(300);
   await page.locator("#stage").screenshot({ path: `${OUT}/hover-look-up-right.png` });
 
-  // 3. click / tap: squash bounce + happy, then back to idle
+  // 3. click / tap: plays the signature move (or a squash bounce into happy), then returns
   await page.mouse.move(cx, cy + 40);
   const before = await page.evaluate(() => window.character.state);
-  const trace = page.evaluate(() => new Promise((res) => {
-    const out = [];
+  const sig = await page.evaluate(() => window.character.states.includes("signature"));
+  const sigDur = await page.evaluate(() => window.character._internal.loopDuration("signature") || 1.8);
+  const motion = page.evaluate(() => new Promise((res) => {
+    const g = window.character.parts;
+    const keys = Object.keys(g);
+    const snap = () => keys.map((k) => [g[k]._gsap?.x || 0, g[k]._gsap?.y || 0, g[k]._gsap?.rotation || 0, g[k]._gsap?.scaleX ?? 1, g[k]._gsap?.scaleY ?? 1].map((v) => parseFloat(v) || 0));
+    const a = snap();
+    let maxMove = 0;
     const t0 = performance.now();
-    const tick = () => { out.push(window.character.parts.rig._gsap.scaleY); performance.now() - t0 < 700 ? requestAnimationFrame(tick) : res(out); };
+    const tick = () => {
+      const b = snap();
+      b.forEach((v, i) => { const d = Math.abs(v[0] - a[i][0]) + Math.abs(v[1] - a[i][1]) + Math.abs(v[2] - a[i][2]) / 4 + (Math.abs(v[3] - a[i][3]) + Math.abs(v[4] - a[i][4])) * 40; if (d > maxMove) maxMove = d; });
+      performance.now() - t0 < 900 ? requestAnimationFrame(tick) : res(maxMove);
+    };
     requestAnimationFrame(tick);
   }));
   await page.mouse.click(cx, cy + 40);
-  const sy = await trace;
+  await page.waitForTimeout(80);
   const afterClick = await page.evaluate(() => window.character.state);
-  check("click: squash then stretch bounce", Math.min(...sy) < 0.85 && Math.max(...sy) > 1.08, `rig scaleY min ${Math.min(...sy).toFixed(2)} / max ${Math.max(...sy).toFixed(2)} in 700ms`);
-  check("click: switches to happy", afterClick === "happy", `${before} → ${afterClick}`);
-  await page.waitForTimeout(2600);
-  check("click: returns to previous state", (await page.evaluate(() => window.character.state)) === before);
+  const moved = await motion;
+  check(`click: plays ${sig ? "the signature move" : "happy"}`, afterClick === (sig ? "signature" : "happy"), `${before} → ${afterClick}`);
+  check("click: the rig visibly reacts", moved > 10, `largest part travel in 0.9s: ${moved.toFixed(1)} units`);
+  await page.waitForTimeout((sig ? sigDur + 0.9 : 2.6) * 1000);
+  check("click: returns to previous state", (await page.evaluate(() => window.character.state)) === before, `back to ${await page.evaluate(() => window.character.state)}`);
 
   // 4. drag: lean toward motion; fast = scared; release springs home
   await page.mouse.move(cx, cy + 40);
@@ -195,7 +206,8 @@ await withServer(async (base) => {
   const sb = await m.locator("#char").boundingBox();
   await m.touchscreen.tap(sb.x + sb.width / 2, sb.y + sb.height * 0.6);
   await m.waitForTimeout(300);
-  check("mobile: tap pokes to happy", (await m.evaluate(() => window.character.state)) === "happy");
+  const mstate = await m.evaluate(() => window.character.state);
+  check("mobile: tap pokes", mstate === "happy" || mstate === "signature", `state=${mstate}`);
   const tapTargets = await m.evaluate(() => [...document.querySelectorAll(".pv button")].every((b) => b.getBoundingClientRect().height >= 44));
   check("mobile: buttons are >= 44px tall", tapTargets);
   await m.close();

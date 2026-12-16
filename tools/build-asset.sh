@@ -25,4 +25,7 @@ for a in "$@"; do
     echo "lottie lint PASS files: $n/$t"
     node tools/check-character.mjs "$a" | tail -40 || true
   } 2>&1 | tee "$r"
+  node tools/evidence.mjs "$a" > /dev/null
+  node tools/playtest.mjs "$a" | tee -a "$r"
+  $PY tools/evidence_report.py "$a" | tee -a "$r"
 done

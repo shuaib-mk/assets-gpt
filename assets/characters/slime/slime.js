@@ -15,6 +15,9 @@
  *   import { createSlime } from "./slime.js";
  *   const slime = createSlime(document.querySelector("#host"));
  *   slime.setState("happy"); slime.lookAt(x, y); slime.pause(); slime.play();
+ *
+ * Signature: the jelly boing. A deep squash, a tall stretch launch, and a wobbling
+ * jelly landing with the belly sloshing.
  */
 import { gsap } from "gsap";
 import { createCharacter } from "../../../src/rig/character.js";
@@ -288,6 +291,7 @@ const rest = {
   },
 };
 
+const cheeksF = (o) => ({ "left-cheek": o, "right-cheek": o });
 const happyEyes = {
   "left-eye-open": { scaleY: 0.1, opacity: 0 },
   "right-eye-open": { scaleY: 0.1, opacity: 0 },
@@ -578,6 +582,25 @@ const states = {
     },
   },
 
+  // signature: the jelly boing. Deep squash, tall stretch launch, wobbling jelly landing.
+  signature: {
+    duration: 1.5,
+    blink: false,
+    pose: { morph: { mouth: "grin" }, parts: { ...happyEyes, ...cheeksF({ scaleX: 1.12, scaleY: 1.12 }), "left-arm": { rotation: 60 }, "right-arm": { rotation: -60 } } },
+    loop(tl, { P }) {
+      tl.to(P.rig, { ...sq(0.3), duration: 0.18, ease: "power2.out" }, 0)
+        .to(P.rig, { ...sq(-0.24), y: -44, duration: 0.26, ease: "power3.out" }, 0.18)
+        .to(P.rig, { ...sq(-0.05), y: -50, duration: 0.14, ease: "sine.out" }, 0.44)
+        .to(P.rig, { scaleX: 1, scaleY: 1, y: 0, duration: 0.22, ease: "power2.in" }, 0.58)
+        .to(P.rig, { ...sq(0.26), duration: 0.08, ease: "power2.out" }, 0.8)
+        .to(P.rig, { keyframes: [{ ...sq(-0.12), duration: 0.12, ease: "sine.inOut" }, { ...sq(0.08), duration: 0.12, ease: "sine.inOut" }, { ...sq(-0.04), duration: 0.12, ease: "sine.inOut" }, { scaleX: 1, scaleY: 1, duration: 0.26, ease: "sine.out" }] }, 0.88);
+      tl.to(P["left-arm"], { rotation: 165, duration: 0.24, ease: "back.out(2)" }, 0.18).to(P["left-arm"], { rotation: 60, duration: 0.5, ease: "elastic.out(1, 0.45)" }, 0.8);
+      tl.to(P["right-arm"], { rotation: -165, duration: 0.24, ease: "back.out(2)" }, 0.18).to(P["right-arm"], { rotation: -60, duration: 0.5, ease: "elastic.out(1, 0.45)" }, 0.8);
+      tl.to(P.tuft, { keyframes: [{ rotation: -24, scaleY: 1.2, duration: 0.3, ease: "power2.out" }, { rotation: 18, scaleY: 0.9, duration: 0.3, ease: "sine.inOut" }, { rotation: -8, scaleY: 1, duration: 0.3, ease: "sine.inOut" }, { rotation: 0, duration: 0.4, ease: "sine.out" }] }, 0.18);
+      tl.to(P.belly, { keyframes: [{ x: 6, duration: 0.12, ease: "sine.inOut" }, { x: -5, duration: 0.12, ease: "sine.inOut" }, { x: 3, duration: 0.12, ease: "sine.inOut" }, { x: 0, duration: 0.2, ease: "sine.out" }] }, 0.88);
+    },
+  },
+
   // ----- internal reaction states (drag); not part of the public 8 -----
   dragged: {
     internal: true,
@@ -622,7 +645,7 @@ const states = {
     },
     loop(tl, { P }) {
       tl.to(P["left-arm"], { rotation: 135, duration: 0.1, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0);
-      tl.to(P["right-arm"], { rotation: -135, duration: 0.1, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.05);
+      tl.to(P["right-arm"], { rotation: -135, duration: 0.1, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0);
       tl.to(P.spin, { rotation: 2.5, duration: 0.05, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0);
       tl.to(P.sweat, { y: 8, duration: 0.4, ease: "power1.in" }, 0);
     },
@@ -700,5 +723,5 @@ export default {
   nickname: "Bloop",
   tagline: "Eager, wobbly, a little clumsy",
   create: createSlime,
-  states: SLIME_STATES,
+  states: [...SLIME_STATES, "signature"],
 };

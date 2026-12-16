@@ -23,6 +23,14 @@ await withServer(async (base) => {
     await page.waitForTimeout(Number(wait));
     await page.locator("#char").screenshot({ path: `${dir}/${s}.png` });
   }
+  if (states.includes("signature")) {
+    await page.evaluate(() => window.character.setState("signature", { immediate: true }));
+    for (let k = 0; k < 8; k++) {
+      await page.evaluate((p) => window.character.scrub(p), k / 8);
+      await page.waitForTimeout(60);
+      await page.locator("#char").screenshot({ path: `${dir}/sig-${k}.png` });
+    }
+  }
   await browser.close();
   console.log(errors.length ? "console:\n" + errors.join("\n") : "no console errors/warnings");
   execFileSync("tools/.venv/bin/python", ["-c", `
@@ -38,5 +46,12 @@ for f in fs:
 sheet = Image.new("RGB", (240 * 5, 240 * 2), "white")
 for i, t in enumerate(tiles): sheet.paste(t, ((i % 5) * 240, (i // 5) * 240))
 sheet.save(".checks/shots/${name}.png")
+import os.path
+if os.path.exists("${dir}/sig-0.png"):
+    strip = Image.new("RGB", (8 * 200, 200), "white")
+    for k in range(8):
+        im = Image.open(f"${dir}/sig-{k}.png").convert("RGB").resize((200, 200))
+        strip.paste(im, (k * 200, 0))
+    strip.save(".checks/shots/${name}-signature.png")
 `]);
 });

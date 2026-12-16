@@ -406,3 +406,223 @@ export const ROOT_REST = {
 export function describe(name, create, states, meta = {}) {
   return { name, create, states, category: "characters", ...meta };
 }
+
+// ------------------------------------------------------------------ standard mood states
+/**
+ * The 8 mood states on the shared timing grid (idle 4s, happy 1s, sad 3s, celebrate 2.4s,
+ * thinking 3s, wave 1.2s, walk 0.9s, sleep 3.6s). A character passes its own poses,
+ * floppy secondary parts and per-state extras; the base supplies squash/stretch,
+ * anticipation, landings, look-arounds, blinks and FX so every rig meets one bar.
+ *
+ * @param {object} o
+ * @param {[number,number]} o.armsRest   left/right arm rotation at rest
+ * @param {[number,number]} o.armsUp     arms raised (happy/celebrate)
+ * @param {object} o.chin                pose for the thinking hand {part, rotation, x, y}
+ * @param {object} o.wave                {part, rotation, swing, x, y}
+ * @param {Array<{part:string, amp:number, base?:number}>} [o.flops]  secondary parts that sway / follow through
+ * @param {number} [o.hop=30]  happy hop height     @param {number} [o.jump=52] celebrate jump height
+ * @param {boolean} [o.legs=true]  walk swings legs (false: waddle on the spot)
+ * @param {number} [o.headShift=12] side-profile face shift in walk
+ * @param {object} [o.pose]  extra pose parts per state: { sad: {...}, sleep: {...}, ... }
+ * @param {object} [o.extra] extra loop builders per state: { idle(tl, ctx), ... }
+ * @param {number} [o.base=0] resting rig y (negative = floating)
+ */
+export function standardStates(o) {
+  const L = "left-arm", R = "right-arm";
+  const flops = o.flops || [];
+  const base = o.base ?? 0;
+  const P0 = (k) => o.pose?.[k] || {};
+  const X = (k, tl, ctx) => o.extra?.[k]?.(tl, ctx);
+  const flopSway = (tl, P, dur, mult = 1, t0 = 0) => flops.forEach((f) => P[f.part] && loops.sway(tl, P[f.part], f.amp * mult, dur, t0, f.base ?? 0));
+  const flopKick = (tl, P, t0, mult = 1) =>
+    flops.forEach((f) => P[f.part] && tl.to(P[f.part], { keyframes: [{ rotation: (f.base ?? 0) - f.amp * 2 * mult, duration: 0.3, ease: "power2.out" }, { rotation: (f.base ?? 0) + f.amp * 1.5 * mult, duration: 0.3, ease: "sine.inOut" }, { rotation: (f.base ?? 0) - f.amp * 0.6 * mult, duration: 0.2, ease: "sine.inOut" }, { rotation: f.base ?? 0, duration: 0.2, ease: "sine.out" }] }, t0));
+  const legs = o.legs !== false;
+  const hy = (v) => base + v;
+
+  return {
+    idle: {
+      duration: 4,
+      pose: { parts: { ...P0("idle") } },
+      loop(tl, ctx) {
+        const { P, look, blinkAt } = ctx;
+        tl.to(P.rig, { scaleY: 1.025, scaleX: 0.99, duration: 1, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0);
+        tl.to(P[L], { rotation: `+=4`, duration: 1, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0);
+        tl.to(P[R], { rotation: `-=4`, duration: 1, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0);
+        flopSway(tl, P, 4);
+        tl.to(look, { x: -0.75, y: -0.12, duration: 0.36, ease: "power2.inOut" }, 1.1);
+        tl.to(P.head, { rotation: -5, duration: 0.55, ease: "back.out(2)" }, 1.1);
+        tl.to(look, { x: 0.7, y: 0.22, duration: 0.4, ease: "power2.inOut" }, 1.9);
+        tl.to(P.head, { rotation: 4, duration: 0.55, ease: "back.out(2)" }, 1.9);
+        tl.to(look, { x: 0, y: 0, duration: 0.36, ease: "power2.inOut" }, 2.8);
+        tl.to(P.head, { rotation: 0, duration: 0.6, ease: "power2.inOut" }, 2.8);
+        blinkAt(tl, 0.6);
+        blinkAt(tl, 3.35);
+        X("idle", tl, ctx);
+      },
+    },
+
+    happy: {
+      duration: 1,
+      blink: false,
+      pose: { morph: { mouth: "grin" }, parts: { ...EYES.happy, ...cheeks({ scaleX: 1.15, scaleY: 1.15 }), [L]: { rotation: o.armsUp[0] }, [R]: { rotation: o.armsUp[1] }, ...SPARKLES_ON, ...P0("happy") } },
+      loop(tl, ctx) {
+        const { P } = ctx;
+        tl.to(P.rig, { ...sq(0.14), duration: 0.12, ease: "power2.out" }, 0)
+          .to(P.rig, { ...sq(-0.1), duration: 0.18, ease: "power2.out" }, 0.12)
+          .to(P.rig, { scaleX: 1, scaleY: 1, duration: 0.2, ease: "power1.inOut" }, 0.3)
+          .to(P.rig, { ...sq(-0.06), duration: 0.16, ease: "power2.in" }, 0.5)
+          .to(P.rig, { ...sq(0.15), duration: 0.1, ease: "power2.out" }, 0.66)
+          .to(P.rig, { scaleX: 1, scaleY: 1, duration: 0.24, ease: "elastic.out(1.2, 0.5)" }, 0.76);
+        tl.to(P.rig, { y: hy(-(o.hop ?? 30)), duration: 0.3, ease: "power2.out" }, 0.12).to(P.rig, { y: hy(0), duration: 0.24, ease: "power2.in" }, 0.42);
+        tl.to(P[L], { rotation: `+=16`, duration: 0.25, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0);
+        tl.to(P[R], { rotation: `-=16`, duration: 0.25, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0);
+        flopKick(tl, P, 0);
+        loops.sparkles(tl, P, 1);
+        X("happy", tl, ctx);
+      },
+    },
+
+    sad: {
+      duration: 3,
+      blink: "slow",
+      pose: { look: [0, 0.6], morph: { mouth: "frown" }, parts: { rig: { y: hy(0), ...sq(0.07) }, head: { y: 6 }, ...cheeks({ opacity: 0, scaleX: 0.6, scaleY: 0.6 }), ...EYES.sad, [L]: { rotation: o.armsRest[0] - 8, y: 3 }, [R]: { rotation: o.armsRest[1] + 8, y: 3 }, ...P0("sad") } },
+      loop(tl, ctx) {
+        const { P, blinkAt } = ctx;
+        tl.to(P.rig, { scaleY: 0.925, scaleX: 1.05, duration: 1.5, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+        tl.to(P.head, { rotation: -3, y: 8.5, duration: 1.5, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+        flopSway(tl, P, 3, 0.4);
+        loops.tear(tl, P, 0.4, 20);
+        blinkAt(tl, 1.2, 2.6);
+        X("sad", tl, ctx);
+      },
+    },
+
+    celebrate: {
+      duration: 2.4,
+      blink: false,
+      refresh: true,
+      pose: { look: [0, -0.3], morph: { mouth: "open" }, parts: { ...EYES.happy, ...cheeks({ scaleX: 1.15, scaleY: 1.15 }), [L]: { rotation: o.armsUp[0] + 8 }, [R]: { rotation: o.armsUp[1] - 8 }, ...P0("celebrate") } },
+      loop(tl, ctx) {
+        const { P, rand } = ctx;
+        const j = o.jump ?? 52;
+        tl.to(P.rig, { ...sq(0.22), duration: 0.22, ease: "power2.out" }, 0);
+        tl.to(P[L], { rotation: o.armsUp[0] - 30, duration: 0.22, ease: "power2.out" }, 0);
+        tl.to(P[R], { rotation: o.armsUp[1] + 30, duration: 0.22, ease: "power2.out" }, 0);
+        tl.to(P.rig, { y: hy(-j), duration: 0.4, ease: "power3.out" }, 0.22).to(P.rig, { y: hy(0), duration: 0.3, ease: "power2.in" }, 0.62);
+        tl.to(P.rig, { ...sq(-0.16), duration: 0.18, ease: "power2.out" }, 0.22)
+          .to(P.rig, { scaleX: 1, scaleY: 1, duration: 0.22, ease: "sine.inOut" }, 0.4)
+          .to(P.rig, { ...sq(-0.07), duration: 0.17, ease: "power2.in" }, 0.75)
+          .to(P.rig, { ...sq(0.2), duration: 0.12, ease: "power2.out" }, 0.92)
+          .to(P.rig, { scaleX: 1, scaleY: 1, duration: 0.5, ease: "elastic.out(1.1, 0.4)" }, 1.04);
+        if (o.spin !== false) tl.to(P.spin, { rotation: 360, duration: 0.65, ease: "power2.inOut" }, 0.3).set(P.spin, { rotation: 0 }, 0.96);
+        tl.to(P[L], { rotation: o.armsUp[0] + 22, duration: 0.3, ease: "back.out(2)" }, 0.22)
+          .to(P[L], { rotation: o.armsUp[0] - 8, duration: 0.15, yoyo: true, repeat: 5, ease: "sine.inOut" }, 0.55)
+          .to(P[L], { rotation: o.armsUp[0] + 8, duration: 0.25, ease: "power2.out" }, 1.45);
+        tl.to(P[R], { rotation: o.armsUp[1] - 22, duration: 0.3, ease: "back.out(2)" }, 0.22)
+          .to(P[R], { rotation: o.armsUp[1] + 8, duration: 0.15, yoyo: true, repeat: 5, ease: "sine.inOut" }, 0.55)
+          .to(P[R], { rotation: o.armsUp[1] - 8, duration: 0.25, ease: "power2.out" }, 1.45);
+        flopKick(tl, P, 0.22, 1.3);
+        tl.to(P.rig, { y: hy(-14), duration: 0.16, ease: "power2.out" }, 1.7).to(P.rig, { y: hy(0), duration: 0.14, ease: "power2.in" }, 1.86);
+        tl.to(P.rig, { ...sq(0.08), duration: 0.08, ease: "power2.out" }, 2.0).to(P.rig, { scaleX: 1, scaleY: 1, duration: 0.3, ease: "back.out(3)" }, 2.08);
+        loops.confetti(tl, P, rand, 0.4);
+        X("celebrate", tl, ctx);
+      },
+    },
+
+    thinking: {
+      duration: 3,
+      pose: { look: [0.55, -0.75], morph: { mouth: "hmm" }, parts: { head: { rotation: 11 }, ...cheeks({ scaleX: 0.75, scaleY: 0.75 }), ...EYES.squint, [o.chin.part]: { rotation: o.chin.rotation, x: o.chin.x, y: o.chin.y }, ...P0("thinking") } },
+      loop(tl, ctx) {
+        const { P, look, morph, shapes, shapeToObj, blinkAt } = ctx;
+        loops.thought(tl, P);
+        tl.to(P.head, { rotation: 14, duration: 1.5, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+        tl.to(P[o.chin.part], { y: o.chin.y + 3, duration: 0.12, yoyo: true, repeat: 3, ease: "power2.inOut" }, 1.0);
+        flopSway(tl, P, 3, 0.6);
+        tl.to(look, { x: -0.4, y: -0.8, duration: 0.4, ease: "power2.inOut" }, 1.4).to(look, { x: 0.55, y: -0.75, duration: 0.4, ease: "power2.inOut" }, 2.4);
+        tl.to(morph.mouth, { ...shapeToObj(shapes.mouth.hmm2), duration: 0.35, ease: "back.out(2)" }, 1.4).to(morph.mouth, { ...shapeToObj(shapes.mouth.hmm), duration: 0.35, ease: "back.out(2)" }, 2.4);
+        blinkAt(tl, 2.0);
+        X("thinking", tl, ctx);
+      },
+    },
+
+    wave: {
+      duration: 1.2,
+      pose: { look: [0.15, 0], morph: { mouth: "wave" }, parts: { spin: { rotation: o.wave.part === R ? 5 : -5 }, head: { rotation: o.wave.part === R ? -4 : 4 }, ...cheeks({ scaleX: 1, scaleY: 1 }), [o.wave.part]: { rotation: o.wave.rotation, x: o.wave.x ?? 0, y: o.wave.y ?? 0 }, ...P0("wave") } },
+      loop(tl, ctx) {
+        const { P, blinkAt } = ctx;
+        tl.to(P[o.wave.part], { rotation: o.wave.rotation + o.wave.swing, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0);
+        tl.to(P.spin, { rotation: o.wave.part === R ? 2 : -2, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0);
+        flopSway(tl, P, 1.2, 1.2);
+        tl.to(P.rig, { scaleY: 1.022, scaleX: 0.99, duration: 0.6, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+        blinkAt(tl, 0.5);
+        X("wave", tl, ctx);
+      },
+    },
+
+    walk: {
+      duration: 0.9,
+      pose: ({ dir }) => ({
+        look: [0.7 * dir, 0],
+        parts: {
+          rig: { y: hy(0), ...sq(0.035) },
+          head: { x: (o.headShift ?? 12) * dir, y: -2 },
+          [dir === 1 ? "left-eye" : "right-eye"]: { scaleX: 0.72, x: 4 * dir },
+          [dir === 1 ? "right-eye" : "left-eye"]: { scaleX: 0.96, x: 2 * dir },
+          [dir === 1 ? "right-cheek" : "left-cheek"]: { x: -7 * dir, scaleX: 0.7 },
+          [dir === 1 ? "left-cheek" : "right-cheek"]: { x: 4 * dir, scaleX: 0.8 },
+          ...(legs ? { "left-leg": { x: 9, rotation: -24 * dir }, "right-leg": { x: -9, rotation: 24 * dir } } : {}),
+          [L]: { rotation: o.armsRest[0] + 22 * dir },
+          [R]: { rotation: o.armsRest[1] - 22 * dir },
+          ...(typeof o.pose?.walk === "function" ? o.pose.walk(dir) : P0("walk")),
+        },
+      }),
+      loop(tl, ctx) {
+        const { P, dir, blinkAt } = ctx;
+        const h = 0.225;
+        const swing = (el, from, to) => tl.to(el, { keyframes: [{ rotation: to, duration: 2 * h, ease: "sine.inOut" }, { rotation: from, duration: 2 * h, ease: "sine.inOut" }] }, 0);
+        if (legs) {
+          swing(P["left-leg"], -24 * dir, 24 * dir);
+          swing(P["right-leg"], 24 * dir, -24 * dir);
+          tl.to(P["right-leg"], { y: -6, duration: h, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+          tl.to(P["left-leg"], { y: -6, duration: h, yoyo: true, repeat: 1, ease: "sine.inOut" }, 2 * h);
+        }
+        swing(P[L], o.armsRest[0] + 22 * dir, o.armsRest[0] - 22 * dir);
+        swing(P[R], o.armsRest[1] - 22 * dir, o.armsRest[1] + 22 * dir);
+        [0, 2 * h].forEach((t) => {
+          tl.to(P.rig, { y: hy(-5), scaleY: 1.02, scaleX: 0.975, duration: h, ease: "power2.out" }, t).to(P.rig, { y: hy(0), ...sq(0.035), duration: h, ease: "power2.in" }, t + h);
+        });
+        flops.forEach((f) => P[f.part] && tl.to(P[f.part], { rotation: (f.base ?? 0) - f.amp * 1.4 * dir, duration: h, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0));
+        tl.to(P.head, { rotation: 2 * dir, duration: h, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0);
+        blinkAt(tl, 0.3);
+        X("walk", tl, ctx);
+      },
+    },
+
+    sleep: {
+      duration: 3.6,
+      blink: false,
+      track: false,
+      pose: { look: [0, 0.3], morph: { mouth: "o" }, parts: { rig: { y: hy(0), scaleY: 0.95, scaleX: 1.04 }, head: { rotation: -8, y: 5 }, ...cheeks({ scaleX: 0.8, scaleY: 0.8 }), ...EYES.closed, [L]: { rotation: o.armsRest[0] - 8 }, [R]: { rotation: o.armsRest[1] + 8 }, ...P0("sleep") } },
+      loop(tl, ctx) {
+        const { P, morph, shapes, shapeToObj } = ctx;
+        tl.to(P.rig, { scaleY: 0.985, scaleX: 1.02, duration: 1.8, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+        tl.to(morph.mouth, { ...shapeToObj(shapes.mouth["o-big"]), duration: 1.8, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+        tl.to(P.head, { rotation: -10, y: 6.5, duration: 1.8, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+        flopSway(tl, P, 3.6, 0.3);
+        loops.zzz(tl, P, 3.6);
+        X("sleep", tl, ctx);
+      },
+    },
+  };
+}
+
+/** Particle cluster markup: n circles at (x, y) as parts `<prefix>-i`, with origins and hidden rest. */
+export function puffs(prefix, n, x, y, r, fill, opacity = 1) {
+  const ids = Array.from({ length: n }, (_, i) => i);
+  return {
+    ids,
+    markup: ids.map((i) => `<g data-part="${prefix}-${i}"><circle cx="${x}" cy="${y}" r="${r * (1 - (i % 3) * 0.18)}" fill="${fill}" opacity="${opacity}"/></g>`).join(""),
+    origins: Object.fromEntries(ids.map((i) => [`${prefix}-${i}`, [x, y]])),
+    rest: Object.fromEntries(ids.map((i) => [`${prefix}-${i}`, { ...T, scaleX: 0.3, scaleY: 0.3, opacity: 0 }])),
+  };
+}

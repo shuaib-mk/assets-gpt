@@ -4,7 +4,7 @@
  * library grows.
  */
 // Display order follows the build batches; anything unlisted sorts by title at the end.
-const ORDER = ["slime", "knight", "robot", "cat", "wizard", "ghost"];
+const ORDER = ["slime", "knight", "robot", "cat", "wizard", "ghost", "dragon", "frog", "mushroom", "penguin", "cupcake"];
 const rank = (n) => (ORDER.includes(n) ? ORDER.indexOf(n) : ORDER.length);
 const modules = import.meta.glob("../../assets/*/*/*.js", { eager: true });
 const assets = Object.entries(modules)
@@ -12,12 +12,8 @@ const assets = Object.entries(modules)
   .map(([path, m]) => ({ ...m.default, dir: path.replace("../../", "").replace(/\/[^/]+\.js$/, "") }))
   .sort((a, b) => rank(a.name) - rank(b.name) || a.title.localeCompare(b.title));
 
-const CATEGORIES = [
-  ["all", "All"],
-  ["characters", "Characters"],
-  ["objects", "Objects"],
-  ["scenes", "Scenes"],
-];
+// Characters only. Tabs appear for any category that has assets.
+const CATEGORIES = [["all", "All"], ...[...new Set(assets.map((a) => a.category))].map((c) => [c, c[0].toUpperCase() + c.slice(1)])];
 
 const grid = document.getElementById("grid");
 const search = document.getElementById("search");
@@ -70,12 +66,13 @@ const cards = assets.map((a) => {
       <button type="button" class="copy">Copy code</button>
       <a href="./${a.dir}/preview.html">Preview</a>
       <a href="./${a.dir}/exports.html">Exports</a>
+      <a href="./${a.dir}/EVIDENCE.md">Evidence</a>
     </div>`;
   const card = { a, el, api: null, visible: false, text: [a.name, a.title, a.nickname, a.tagline, a.category, ...a.states].join(" ").toLowerCase() };
   el.querySelectorAll(".gl-states button").forEach((b) =>
     b.addEventListener("click", () => {
       mount(card);
-      card.api.setState(b.dataset.state);
+      b.dataset.state === "signature" ? card.api.poke() : card.api.setState(b.dataset.state);
     }),
   );
   el.querySelector(".copy").addEventListener("click", async () => {

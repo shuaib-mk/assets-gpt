@@ -13,6 +13,9 @@
  *
  * Walk: a ghost has no legs, so `walk` is a side-on glide: body leans into the
  * direction of travel, hem streams behind, arms swing in opposition, two bobs per cycle.
+ *
+ * Signature: wobble and fade. A jelly wobble, a "boo!" with arms up, fades almost out
+ * of sight, and pops back.
  */
 import { gsap } from "gsap";
 import { createCharacter } from "../../../src/rig/character.js";
@@ -149,6 +152,7 @@ const rest = {
   look: [0, 0],
   morph: { mouth: "smile", hem: "rest" },
   parts: {
+    lean: { opacity: 1 },
     rig: { ...T, y: FLOAT },
     spin: { rotation: 0 },
     head: { x: 0, y: 0, rotation: 0 },
@@ -376,6 +380,31 @@ const states = {
     },
   },
 
+  // signature: wobble and fade. A jelly wobble, a "boo!" with arms up, fades almost out, pops back.
+  signature: {
+    duration: 1.8,
+    blink: false,
+    pose: { morph: { mouth: "open" }, parts: { ...cheeks({ scaleX: 1.1, scaleY: 1.1 }), "left-arm": { rotation: 150 }, "right-arm": { rotation: -150 } } },
+    loop(tl, ctx) {
+      const { P } = ctx;
+      ripple(tl, ctx, 1.8, 3, 2);
+      tl.to(P.rig, { keyframes: [
+        { ...sq(0.14), y: FLOAT + 4, duration: 0.14, ease: "power2.out" },
+        { ...sq(-0.16), y: FLOAT - 16, duration: 0.18, ease: "power2.out" },
+        { ...sq(0.1), y: FLOAT - 12, duration: 0.14, ease: "sine.inOut" },
+        { ...sq(-0.06), y: FLOAT - 12, duration: 0.14, ease: "sine.inOut" },
+        { scaleX: 1, scaleY: 1, y: FLOAT, duration: 0.3, ease: "sine.inOut" },
+      ] }, 0);
+      tl.to(P.spin, { keyframes: [{ rotation: -7, duration: 0.15, ease: "sine.inOut" }, { rotation: 7, duration: 0.15, ease: "sine.inOut" }, { rotation: -4, duration: 0.15, ease: "sine.inOut" }, { rotation: 0, duration: 0.2, ease: "sine.out" }] }, 0.14);
+      tl.to(P["left-arm"], { rotation: 125, duration: 0.12, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.14);
+      tl.to(P["right-arm"], { rotation: -125, duration: 0.12, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.14);
+      // fade out, hold faint, pop back in
+      tl.to(P.lean, { opacity: 0.18, duration: 0.4, ease: "power2.in" }, 0.75);
+      tl.to(P.lean, { opacity: 1, duration: 0.35, ease: "back.out(2)" }, 1.35);
+      tl.to(P.rig, { ...sq(-0.1), duration: 0.12, ease: "power2.out" }, 1.35).to(P.rig, { scaleX: 1, scaleY: 1, duration: 0.33, ease: "elastic.out(1, 0.5)" }, 1.47);
+    },
+  },
+
   ...(() => {
     const r = reactions({ armsUp: [165, -165], armsOut: [70, -70], legs: false });
     // scared ghosts shiver: the hem jitters and the sheet flickers
@@ -441,5 +470,5 @@ export default {
   category: "characters",
   tagline: "Shy, sweet, easily spooked",
   create: createGhost,
-  states: GHOST_STATES,
+  states: [...GHOST_STATES, "signature"],
 };

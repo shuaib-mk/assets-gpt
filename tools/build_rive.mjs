@@ -11,9 +11,10 @@
 //   morph paths      -> per-vertex tracks (x, y, in/out rotation + distance)
 //   one animation per state (looping), every animated property keyed in every
 //   animation so state-machine mixes never leave stale values behind
-//   state machine "Slime": number input `state` (0..8, see STATE_INDEX), cross-fade
-//   transitions with an eased mix; layers driven by `lookX` / `lookY` (-100..100)
-//   move pupils + face; click listener on the body sets state = happy.
+//   state machine "State Machine": number input `mood` (index per state, written to
+//   <name>.rive-inputs.json) with 380 ms eased mixes; trigger `poke` plays the
+//   signature move once and returns to the current mood; layers driven by `lookX` /
+//   `lookY` (-100..100) move pupils + face; a click on the body fires `poke`.
 import { createRiv } from "rive-mcp-server/dist/rivWriter.js";
 import { RiveHost } from "rive-mcp-server/dist/riveHost.js";
 import { PAGE_SCRIPT } from "rive-mcp-server/dist/pageScript.js";
@@ -257,6 +258,15 @@ const live = channels.filter((c) => {
   const vals = allFrames.map(c.get);
   return Math.max(...vals) - Math.min(...vals) > c.tol * 0.25;
 });
+// States containing a full turn (spin, head turn, sword twirl, cherry flip) cannot be
+// mixed out mid-loop: Rive blends angles linearly, so the blend jumps when the turn wraps
+// 360 -> 0. Those states change mood at the end of their current loop instead.
+const FX_PART = /^(confetti|sparkle|spell|spark|smoke|spore|dust|z|dot)-/;
+const partOf = (target) => {
+  const m = target.match(/^J(\d+)$/);
+  return m ? nodes[Number(m[1])].part || "" : "";
+};
+const wrapStates = new Set();
 const animations = rig.segments.map((seg) => {
   const n = seg.frames.length - 1;
   const tracks = live.map((c) => {
@@ -264,6 +274,7 @@ const animations = rig.segments.map((seg) => {
     if (c.rot) vals = unwrap(vals);
     const series = vals.map((v, k) => [k, v]);
     const flat = Math.max(...vals) - Math.min(...vals) <= c.tol * 0.25;
+    if (c.property === "rotation" && !FX_PART.test(partOf(c.target)) && Math.max(...vals) - Math.min(...vals) >= 300) wrapStates.add(seg.name);
     const keyframes = flat ? [{ frame: 0, value: r3(vals[0]) }] : easedKeys(series, c.tol);
     return { target: c.target, property: c.property, keyframes };
   });
@@ -279,11 +290,25 @@ animations.push(lookAnim("look-x-left", "x", -1), lookAnim("look-x-center", "x",
 animations.push(lookAnim("look-y-up", "y", -1), lookAnim("look-y-center", "y", 0), lookAnim("look-y-down", "y", 1));
 
 // ---------------------------------------------------------------- state machine
-const STATE_NAMES = rig.segments.map((s) => s.name);
-const STATE_INDEX = Object.fromEntries(STATE_NAMES.map((s, i) => [s, i]));
+// mood (number) picks the looping state; poke (trigger) plays the signature move once,
+// then the machine returns to whatever mood is set. A click on the body fires poke.
+const ALL = rig.segments.map((s) => s.name);
+const HAS_SIG = ALL.includes("signature");
+const MOODS = ALL.filter((s) => s !== "signature");
+const MOOD_INDEX = Object.fromEntries(MOODS.map((s, i) => [s, i]));
+const sigSeg = rig.segments.find((s) => s.name === "signature");
 const transitions = [{ from: "entry", to: "idle" }];
-for (const from of STATE_NAMES) for (const to of STATE_NAMES) {
-  if (from !== to) transitions.push({ from, to, durationMs: 380, easing: "ease-in-out", condition: { input: "state", op: "==", value: STATE_INDEX[to] } });
+const segDur = Object.fromEntries(rig.segments.map((s) => [s.name, s.duration]));
+for (const from of MOODS) for (const to of MOODS) {
+  if (from === to) continue;
+  const gate = wrapStates.has(from) ? { exitTimeMs: Math.round(segDur[from] * 1000) } : {};
+  transitions.push({ from, to, durationMs: 380, easing: "ease-in-out", ...gate, condition: { input: "mood", op: "==", value: MOOD_INDEX[to] } });
+}
+if (HAS_SIG) {
+  transitions.push({ from: "any", to: "signature", durationMs: 160, easing: "ease-out", condition: { input: "poke" } });
+  for (const to of MOODS) {
+    transitions.push({ from: "signature", to, durationMs: 300, easing: "ease-in-out", exitTimeMs: Math.round(sigSeg.duration * 1000), condition: { input: "mood", op: "==", value: MOOD_INDEX[to] } });
+  }
 }
 const bodyShape = nodes.find((n) => n.shape === "body");
 const spec = {
@@ -294,23 +319,25 @@ const spec = {
   stateMachine: {
     name: "State Machine",
     inputs: [
-      { name: "state", type: "number", initial: 0 },
+      { name: "mood", type: "number", initial: 0 },
       { name: "lookX", type: "number", initial: 0 },
       { name: "lookY", type: "number", initial: 0 },
+      ...(HAS_SIG ? [{ name: "poke", type: "trigger" }] : []),
     ],
     layers: [
-      { name: "states", states: STATE_NAMES.map((s) => ({ name: s, animation: s })), transitions },
+      { name: "mood", states: ALL.map((s) => ({ name: s, animation: s })), transitions },
       { name: "lookX", states: [{ name: "lookX", blend1d: { input: "lookX", animations: [{ animation: "look-x-left", value: -100 }, { animation: "look-x-center", value: 0 }, { animation: "look-x-right", value: 100 }] } }], transitions: [{ from: "entry", to: "lookX" }] },
       { name: "lookY", states: [{ name: "lookY", blend1d: { input: "lookY", animations: [{ animation: "look-y-up", value: -100 }, { animation: "look-y-center", value: 0 }, { animation: "look-y-down", value: 100 }] } }], transitions: [{ from: "entry", to: "lookY" }] },
     ],
-    listeners: bodyShape ? [{ target: shapeIdOf[bodyShape.id], type: "click", actions: [{ input: "state", value: STATE_INDEX.happy }] }] : [],
+    listeners: bodyShape && HAS_SIG ? [{ target: shapeIdOf[bodyShape.id], type: "click", actions: [{ input: "poke" }] }] : [],
   },
 };
 
 const { bytes, warnings } = createRiv(spec);
 const rivPath = path.join(outDir, `${asset}.riv`);
 writeFileSync(rivPath, bytes);
-writeFileSync(path.join(outDir, `${asset}.rive-inputs.json`), JSON.stringify({ artboard: spec.artboard.name, stateMachine: "State Machine", inputs: { state: STATE_INDEX, lookX: "-100..100", lookY: "-100..100" } }, null, 2));
+writeFileSync(path.join(outDir, `${asset}.rive-inputs.json`), JSON.stringify({ artboard: spec.artboard.name, stateMachine: "State Machine", signature: HAS_SIG ? { animation: "signature", durationMs: Math.round(sigSeg.duration * 1000) } : null, exitAtLoopEnd: [...wrapStates].filter((s) => s !== "signature"), inputs: { mood: MOOD_INDEX, lookX: "number -100..100", lookY: "number -100..100", ...(HAS_SIG ? { poke: "trigger" } : {}) } }, null, 2));
+console.log(`full-turn states (mood changes wait for loop end): ${[...wrapStates].join(", ") || "none"}`);
 console.log(`${path.relative(ROOT, rivPath)}  ${(bytes.length / 1024).toFixed(1)} KB  groups=${groups.length} shapes=${shapes.length} tracks/anim=${live.length}`);
 if (warnings.length) console.log("writer warnings:", warnings.slice(0, 10));
 
@@ -332,7 +359,9 @@ try {
   }
   // drive the state machine through every state via its input, capturing each
   const steps = [{ advance: 0.5, capture: true }];
-  for (const s of STATE_NAMES) steps.push({ input: "state", value: STATE_INDEX[s] }, { advance: 0.19 }, { advance: 0.9, capture: true });
+  for (const s of MOODS) steps.push({ input: "mood", value: MOOD_INDEX[s] }, { advance: 0.19 }, { advance: 0.9, capture: true });
+  steps.push({ input: "mood", value: 0 }, { advance: 0.6 });
+  if (HAS_SIG) steps.push({ input: "poke" }, { advance: 0.3, capture: true }, { advance: sigSeg.duration + 0.4, capture: true });
   steps.push({ input: "lookX", value: 100 }, { input: "lookY", value: -100 }, { advance: 0.1, capture: true });
   const play = await host.playStateMachine(Buffer.from(bytes), { stateMachine: "State Machine", width: 240, height: 240, steps });
   const changes = play.report.filter((r) => r.statesChanged?.length).map((r) => r.statesChanged.join("/"));

@@ -22,7 +22,7 @@ await withServer(async (base) => {
   await page.waitForFunction(() => window.__gallery);
   await page.waitForTimeout(1500);
   const info = await page.evaluate(() => ({ n: window.__gallery.cards.length, names: window.__gallery.assets.map((a) => a.name) }));
-  check("gallery lists every asset", info.n >= 6, `${info.n}: ${info.names.join(", ")}`);
+  check("gallery lists every asset", info.n >= 11, `${info.n}: ${info.names.join(", ")}`);
   // scroll through so every card mounts
   for (let y = 0; y < 4000; y += 600) { await page.mouse.wheel(0, 600); await page.waitForTimeout(150); }
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -84,11 +84,11 @@ await withServer(async (base) => {
   // categories
   await page.click('#tabs button[data-cat="characters"]');
   const nChars = await page.locator(".gl-card:not([hidden])").count();
-  await page.click('#tabs button[data-cat="objects"]');
-  const nObj = await page.locator(".gl-card:not([hidden])").count();
-  const emptyMsg = await page.locator("#empty").textContent();
+  const tabs = await page.locator("#tabs button").allTextContents();
   await page.click('#tabs button[data-cat="all"]');
-  check("category tabs filter", nChars === info.n && nObj === 0, `characters=${nChars}, objects=${nObj} ("${emptyMsg}")`);
+  check("category tabs: characters only, no empty tabs", nChars === info.n && tabs.length === 2, `tabs: ${tabs.join(" | ")}`);
+  const subjects = await page.evaluate(() => window.__gallery.assets.map((a) => a.title));
+  check("every character is a different subject", new Set(subjects).size === subjects.length, subjects.join(", "));
 
   // copy code
   await first.locator(".copy").click();
@@ -100,7 +100,7 @@ await withServer(async (base) => {
   const sb = await first.locator(".gl-stage").boundingBox();
   await page.mouse.click(sb.x + sb.width / 2, sb.y + sb.height * 0.6);
   await page.waitForTimeout(250);
-  check("click pokes a gallery card", (await page.evaluate(() => window.__gallery.cards[0].api.state)) === "happy");
+  check("click plays a gallery card's signature move", (await page.evaluate(() => window.__gallery.cards[0].api.state)) === "signature");
   await page.close();
 
   // mobile
@@ -116,7 +116,25 @@ await withServer(async (base) => {
   const fb = await m.locator(".gl-card .gl-stage").first().boundingBox();
   await m.touchscreen.tap(fb.x + fb.width / 2, fb.y + fb.height * 0.6);
   await m.waitForTimeout(250);
-  check("mobile: tap pokes a card", (await m.evaluate(() => window.__gallery.cards[0].api.state)) === "happy");
+  check("mobile: tap plays the signature move", (await m.evaluate(() => window.__gallery.cards[0].api.state)) === "signature");
+  // every card at 390px: scroll each into view, check it mounted and fits the column
+  const fit = await m.evaluate(async () => {
+    const res = [];
+    for (const c of window.__gallery.cards) {
+      c.el.scrollIntoView({ block: "center" });
+      await new Promise((r) => setTimeout(r, 250));
+      const r = c.el.getBoundingClientRect();
+      const svg = c.el.querySelector("svg");
+      res.push({ name: c.a.name, mounted: !!svg, fits: r.left >= 0 && r.right <= 390, w: Math.round(r.width) });
+    }
+    return res;
+  });
+  check("mobile: every card mounts and fits 390px", fit.every((f) => f.mounted && f.fits), fit.map((f) => `${f.name}:${f.w}px`).join(" "));
+  for (const [i, c] of [[0, "a"], [4, "b"], [8, "c"]]) {
+    await m.evaluate((i) => window.__gallery.cards[i].el.scrollIntoView({ block: "start" }), i);
+    await m.waitForTimeout(500);
+    await m.screenshot({ path: `${OUT}/gallery-mobile-390-${c}.png` });
+  }
   check("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
   await browser.close();
 });

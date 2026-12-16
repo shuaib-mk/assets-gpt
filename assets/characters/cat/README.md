@@ -4,6 +4,8 @@ Curious, smug, easily delighted. A rigged, interactive character: inline SVG wit
 
 ![cat states](docs/states.png)
 
+![cat signature move](docs/signature.png)
+
 Pages: [preview](./preview.html) (every state, scrub, lookAt) · [exports](./exports.html) (all formats side by side) · [React](./react-preview.html). Run `npm run dev` first.
 
 ## Design spec
@@ -20,6 +22,9 @@ Design spec
   Light: top-left. Radial clay gradients, 35% gloss on head, soft ground shadow.
   Personality: curious, smug, easily delighted. Ears and tail tip always react a
           beat after the head; the tail tip lags the tail base (follow-through).
+
+Signature: the big stretch. Rises tall with paws overhead, a huge yawn with eyes
+shut, then a full-body shake with ear flicks.
 ```
 
 ## Rig
@@ -55,13 +60,14 @@ Joint limits (`CAT_LIMITS`):
 | `wave` | 1.2s | Arm waves from the shoulder, body tilts into the wave |
 | `walk` | 0.9s | Side profile cycle, limbs in opposition, bob up on passing frames and down on contact; `direction: "left"` mirrors it |
 | `sleep` | 3.6s | Closed eyes, slow breathing, mouth breathes, Zzz rise |
+| `signature` | 2s | Signature move: the big stretch. Click, tap or `poke()` plays it once, then returns to the previous state |
 
 Drag reactions (internal states): `dragged` while held, `scared` above the fling speed.
 
 ## Interaction
 
 - **Hover**: pupils and face follow the cursor anywhere on the page.
-- **Click / tap / Enter**: squash-stretch poke, `happy` for 1.8s, then back to the previous state.
+- **Click / tap / Enter**: plays the signature move once (the big stretch), then returns to the previous state.
 - **Drag**: leans toward the drag direction, scared face when flung fast, elastic spring home on release.
 - **Scrub**: `scrub(progress)` drives the current loop from a slider or scroll value.
 - `prefers-reduced-motion` holds the pose (override with `reducedMotion: false`).
@@ -94,13 +100,13 @@ Props: `state`, `direction`, `paused`, `lookAt`, `trackPointer`, `draggable`, `i
 
 | File | Size | Use |
 |---|---|---|
-| `exports/lottie/cat.json` | 416 KB | All loops on one timeline, one marker per state |
+| `exports/lottie/cat.json` | 451 KB | All loops on one timeline, one marker per state |
 | `exports/lottie/cat-<state>.json` | | One seamless loop per state |
-| `exports/lottie/cat.lottie` | 61 KB | dotLottie, animation id `cat-<state>` |
-| `exports/rive/cat.riv` | 103 KB | Artboard `Cat`, state machine `State Machine` |
+| `exports/lottie/cat.lottie` | 68 KB | dotLottie, animation id `cat-<state>` |
+| `exports/rive/cat.riv` | 122 KB | Artboard `Cat`, state machine `State Machine` |
 | `exports/sprites/cat-<state>.png` + `.meta.json` + `.gif` | | 256px frames, 20 fps, frame rects and pivot |
 
-Rive inputs: `state` (number: idle 0, happy 1, sad 2, celebrate 3, thinking 4, wave 5, walk 6, sleep 7, walk-left 8), `lookX` and `lookY` (-100..100). State changes are 380 ms eased mixes; clicking the body sets `state` to happy.
+Rive inputs: `mood` (number: idle 0, happy 1, sad 2, celebrate 3, thinking 4, wave 5, walk 6, sleep 7, walk-left 8), `lookX` and `lookY` (-100..100), `poke` (trigger: plays the signature move once, then returns to the current mood). Mood changes are 380 ms eased mixes; clicking the body fires `poke`.
 
 ```js
 // lottie-web: play one state
@@ -109,7 +115,8 @@ anim.playSegments([m.time, m.time + m.duration], true);
 // dotLottie
 dot.loadAnimation("cat-sleep");
 // Rive
-const state = useStateMachineInput(rive, "State Machine", "state"); state.value = 3;
+const mood = useStateMachineInput(rive, "State Machine", "mood"); mood.value = 3;
+const poke = useStateMachineInput(rive, "State Machine", "poke"); poke.fire();
 ```
 
 Limits: Lottie cuts between states (no runtime blending) and has no pointer or drag reactions. The `.riv` blends states and takes `lookX/lookY` from your app, but drag and scared reactions exist only in the code rig.
@@ -120,4 +127,5 @@ Regenerate: `tools/build-asset.sh cat`.
 
 - Browser check (`node tools/check-character.mjs cat`): **33/33** (states, hover in 4 directions, click, drag slow and fast, spring home, scrub, 56 transition pairs, 60 fps, 390 px mobile, React StrictMode, export players, no console errors).
 - Exports rendered in their own players and compared to the GSAP rig frame by frame, worst state mean pixel difference out of 255: lottieweb 0.18, dotlottie 0.25, rive 0.20.
-- Lottie linter (`--strict`): 10 files pass.
+- Lottie linter (`--strict`): 11/11 files pass.
+- Measured proof (look travel, interaction pixel change, no-pop, play-test of every file): [EVIDENCE.md](./EVIDENCE.md).

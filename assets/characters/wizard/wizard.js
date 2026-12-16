@@ -11,6 +11,9 @@
  *   Light: top-left. Radial clay gradients, 35% gloss on hat and robe, soft ground shadow.
  *   Personality: wise, theatrical, slightly forgetful. Slow grand gestures, the hat tip
  *           and beard swing after every move, the brows do most of the acting.
+ *
+ * Signature: cast a spell. The orb charges, flares and throws a ring of stars; the hat
+ * hops and the beard bounces.
  */
 import { gsap } from "gsap";
 import { createCharacter } from "../../../src/rig/character.js";
@@ -29,6 +32,7 @@ const C = {
   white: FX.white,
 };
 
+const SPELL = [0, 1, 2, 3, 4, 5];
 const EYE = { cx: [104, 136], cy: 112, rx: 11.5, ry: 13.5 };
 const MOUTH = { cx: 120, cy: 145, s: 0.5 };
 const FXPOS = {
@@ -125,6 +129,7 @@ function markup(u) {
         <rect x="155" y="118" width="7" height="94" rx="3.5" fill="url(#${u}-wood)"/>
         <path d="M152 124C150 118 152 112 158 110C164 112 166 118 164 124Z" fill="${C.wood[2]}"/>
         <g data-part="orb-glow"><circle cx="158" cy="108" r="26" fill="url(#${u}-orbglow)"/></g>
+        ${SPELL.map((i) => `<g data-part="spell-${i}"><path d="${star5(158, 108, i % 2 ? 6 : 8)}" fill="${i % 2 ? C.orb[1] : C.gold[1]}"/></g>`).join("")}
         <g data-part="orb"><circle cx="158" cy="108" r="11" fill="url(#${u}-orb)"/><circle cx="154.5" cy="104.5" r="3.4" fill="${C.white}" opacity="0.85"/></g>
       </g>
       <path d="M166 153C171 168 173 183 170 195C164 200 150 200 145 193C147 179 147 166 149 154Z" fill="url(#${u}-sleeveR)"/>
@@ -163,6 +168,7 @@ const origins = {
   staff: [158, 198], // right hand
   orb: [158, 108],
   "orb-glow": [158, 108],
+  ...Object.fromEntries(SPELL.map((i) => [`spell-${i}`, [158, 108]])),
   "left-leg": [102, 200],
   "right-leg": [138, 200],
   ...f0.origins,
@@ -200,6 +206,7 @@ const rest = {
     staff: { rotation: 22 },
     orb: { scaleX: 1, scaleY: 1 },
     "orb-glow": { scaleX: 0.8, scaleY: 0.8, opacity: 0.6 },
+    ...Object.fromEntries(SPELL.map((i) => [`spell-${i}`, { x: 0, y: 0, rotation: 0, scaleX: 0.3, scaleY: 0.3, opacity: 0 }])),
     "left-leg": { x: 0, y: 0, rotation: 0 },
     "right-leg": { x: 0, y: 0, rotation: 0 },
     ...f0.rest,
@@ -453,6 +460,37 @@ const states = {
     },
   },
 
+  // signature: cast a spell. The orb charges, flares, and throws a ring of stars.
+  signature: {
+    duration: 1.8,
+    blink: false,
+    pose: { look: [0.5, -0.7], morph: { mouth: "o" }, parts: { ...brows({ y: -6, rotation: -6 }, { y: -6, rotation: 6 }), "right-arm": { rotation: -150 }, staff: { rotation: 155 }, "left-arm": { rotation: 60 } } },
+    loop(tl, { P, morph, shapes, shapeToObj }) {
+      // charge: crouch, orb swells
+      tl.to(P.rig, { ...sq(0.14), duration: 0.45, ease: "power2.inOut" }, 0);
+      tl.to(P["orb-glow"], { scaleX: 1.6, scaleY: 1.6, opacity: 1, duration: 0.5, ease: "power2.in" }, 0);
+      tl.to(P.orb, { scaleX: 0.8, scaleY: 0.8, duration: 0.45, ease: "power2.in" }, 0);
+      tl.to(P["left-arm"], { rotation: 40, duration: 0.45, ease: "power2.inOut" }, 0);
+      // release
+      tl.to(P.rig, { ...sq(-0.1), y: -10, duration: 0.18, ease: "power3.out" }, 0.5).to(P.rig, { scaleX: 1, scaleY: 1, y: 0, duration: 0.6, ease: "elastic.out(1, 0.45)" }, 0.68);
+      tl.to(P.orb, { scaleX: 1.5, scaleY: 1.5, duration: 0.12, ease: "power3.out" }, 0.5).to(P.orb, { scaleX: 1, scaleY: 1, duration: 0.6, ease: "elastic.out(1, 0.4)" }, 0.62);
+      tl.to(P["orb-glow"], { scaleX: 2.8, scaleY: 2.8, duration: 0.2, ease: "power3.out" }, 0.5).to(P["orb-glow"], { scaleX: 0.8, scaleY: 0.8, opacity: 0.6, duration: 1.0, ease: "power2.out" }, 0.7);
+      tl.to(P["left-arm"], { rotation: 140, duration: 0.25, ease: "back.out(2)" }, 0.5).to(P["left-arm"], { rotation: 60, duration: 0.6, ease: "power2.inOut" }, 1.1);
+      tl.to(morph.mouth, { ...shapeToObj(shapes.mouth.grin), duration: 0.2, ease: "back.out(2)" }, 0.5).to(morph.mouth, { ...shapeToObj(shapes.mouth.o), duration: 0.4, ease: "power2.inOut" }, 1.35);
+      SPELL.forEach((_, i) => {
+        const a = (i / SPELL.length) * Math.PI * 2 - Math.PI / 2;
+        const el = P[`spell-${i}`];
+        tl.set(el, { x: 0, y: 0, scaleX: 0.3, scaleY: 0.3, rotation: 0, opacity: 1 }, 0.5);
+        tl.to(el, { x: Math.cos(a) * 46, y: Math.sin(a) * 46, scaleX: 1, scaleY: 1, rotation: 180, duration: 0.7, ease: "power3.out" }, 0.5);
+        tl.to(el, { opacity: 0, scaleX: 0.4, scaleY: 0.4, duration: 0.35, ease: "power2.in" }, 1.05);
+        tl.set(el, { x: 0, y: 0, rotation: 0 }, 1.75);
+      });
+      tl.to(P["hat-tip"], { keyframes: [{ rotation: -10, duration: 0.45, ease: "power2.inOut" }, { rotation: 28, duration: 0.2, ease: "power3.out" }, { rotation: -12, duration: 0.35, ease: "sine.inOut" }, { rotation: 5, duration: 0.35, ease: "sine.inOut" }, { rotation: 0, duration: 0.45, ease: "sine.out" }] }, 0);
+      tl.to(P.hat, { y: -8, duration: 0.16, ease: "power3.out" }, 0.5).to(P.hat, { y: 0, duration: 0.5, ease: "bounce.out" }, 0.66);
+      tl.to(P.beard, { keyframes: [{ scaleY: 0.92, duration: 0.45, ease: "power2.inOut" }, { scaleY: 1.06, duration: 0.2, ease: "power3.out" }, { scaleY: 1, duration: 0.6, ease: "elastic.out(1, 0.5)" }] }, 0);
+    },
+  },
+
   ...reactions({
     armsUp: [160, -160],
     armsOut: [62, -62],
@@ -506,5 +544,5 @@ export default {
   category: "characters",
   tagline: "Wise, theatrical, slightly forgetful",
   create: createWizard,
-  states: WIZARD_STATES,
+  states: [...WIZARD_STATES, "signature"],
 };

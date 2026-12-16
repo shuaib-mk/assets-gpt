@@ -16,6 +16,7 @@ const STATE_NOTES = {
   thinking: "Head tilt, hand to chin, eyes up, thought bubbles",
   wave: "Arm waves from the shoulder, body tilts into the wave",
   walk: "Side profile cycle, limbs in opposition, bob up on passing frames and down on contact; `direction: \"left\"` mirrors it",
+  signature: "Signature move: SIG. Click, tap or `poke()` plays it once, then returns to the previous state",
   sleep: "Closed eyes, slow breathing, mouth breathes, Zzz rise",
 };
 
@@ -79,14 +80,14 @@ ${Object.entries(info.limits).map(([k, v]) => `| \`${k}\` | ${Object.entries(v).
 
 | State | Loop | Motion |
 |---|---|---|
-${info.states.map(({ s, dur }) => `| \`${s}\` | ${dur}s | ${STATE_NOTES[s]} |`).join("\n")}
+${info.states.map(({ s, dur }) => `| \`${s}\` | ${dur}s | ${STATE_NOTES[s].replace("SIG", (header.match(/Signature: ([^.]+)\./) || [, "see design spec"])[1].replace(/\s+/g, " "))} |`).join("\n")}
 
 Drag reactions (internal states): \`dragged\` while held, \`scared\` above the fling speed.
 
 ## Interaction
 
 - **Hover**: pupils and face follow the cursor anywhere on the page.
-- **Click / tap / Enter**: squash-stretch poke, \`happy\` for 1.8s, then back to the previous state.
+- **Click / tap / Enter**: plays the signature move once (${(header.match(/Signature: ([^.]+)\./) || [, "see design spec"])[1].replace(/\s+/g, " ")}), then returns to the previous state.
 - **Drag**: leans toward the drag direction, scared face when flung fast, elastic spring home on release.
 - **Scrub**: \`scrub(progress)\` drives the current loop from a slider or scroll value.
 - \`prefers-reduced-motion\` holds the pose (override with \`reducedMotion: false\`).
@@ -125,7 +126,7 @@ Props: \`state\`, \`direction\`, \`paused\`, \`lookAt\`, \`trackPointer\`, \`dra
 | \`exports/rive/${name}.riv\` | ${kb(path.join(dir, `exports/rive/${name}.riv`))} | Artboard \`${rive.artboard}\`, state machine \`${rive.stateMachine}\` |
 | \`exports/sprites/${name}-<state>.png\` + \`.meta.json\` + \`.gif\` | | 256px frames, 20 fps, frame rects and pivot |
 
-Rive inputs: \`state\` (number: ${Object.entries(rive.inputs.state).map(([k, v]) => `${k} ${v}`).join(", ")}), \`lookX\` and \`lookY\` (-100..100). State changes are 380 ms eased mixes; clicking the body sets \`state\` to happy.
+Rive inputs: \`mood\` (number: ${Object.entries(rive.inputs.mood).map(([k, v]) => `${k} ${v}`).join(", ")}), \`lookX\` and \`lookY\` (-100..100), \`poke\` (trigger: plays the signature move once, then returns to the current mood). Mood changes are 380 ms eased mixes; clicking the body fires \`poke\`.
 
 \`\`\`js
 // lottie-web: play one state
@@ -134,7 +135,8 @@ anim.playSegments([m.time, m.time + m.duration], true);
 // dotLottie
 dot.loadAnimation("${name}-sleep");
 // Rive
-const state = useStateMachineInput(rive, "${rive.stateMachine}", "state"); state.value = ${rive.inputs.state.celebrate};
+const mood = useStateMachineInput(rive, "${rive.stateMachine}", "mood"); mood.value = ${rive.inputs.mood.celebrate};
+const poke = useStateMachineInput(rive, "${rive.stateMachine}", "poke"); poke.fire();
 \`\`\`
 
 Limits: Lottie cuts between states (no runtime blending) and has no pointer or drag reactions. The \`.riv\` blends states and takes \`lookX/lookY\` from your app, but drag and scared reactions exist only in the code rig.
@@ -146,6 +148,7 @@ Regenerate: \`tools/build-asset.sh ${name}\`.
 - Browser check (\`node tools/check-character.mjs ${name}\`): **${checks}** (states, hover in 4 directions, click, drag slow and fast, spring home, scrub, 56 transition pairs, 60 fps, 390 px mobile, React StrictMode, export players, no console errors).
 - Exports rendered in their own players and compared to the GSAP rig frame by frame, worst state mean pixel difference out of 255: ${worst}.
 - Lottie linter (\`--strict\`): ${lint} files pass.
+- Measured proof (look travel, interaction pixel change, no-pop, play-test of every file): [EVIDENCE.md](./EVIDENCE.md).
 `;
     writeFileSync(path.join(dir, "README.md"), md);
     console.log(`wrote assets/characters/${name}/README.md (${checks}, ${worst})`);

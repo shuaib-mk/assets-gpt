@@ -56,4 +56,6 @@ print("state        " + "  ".join(f"{k:>10} mean/max" for k in KINDS))
 for r in report:
     print(f"{r['state']:12} " + "  ".join(f"{r[k][0]:8.2f} / {r[k][1]:5.2f}" for k in KINDS))
 worst = {k: max(r[k][0] for r in report) for k in KINDS}
-print("WORST MEAN MAE " + ", ".join(f"{k} {v:.2f}" for k, v in worst.items()) + ("  OK" if max(worst.values()) < 1.5 else "  CHECK"))
+worst_frame = max(r[k][1] for r in report for k in KINDS)
+ok = max(worst.values()) < 1.0 and worst_frame < 3.0  # any single frame over 3/255 is a real mismatch
+print("WORST MEAN MAE " + ", ".join(f"{k} {v:.2f}" for k, v in worst.items()) + f", worst single frame {worst_frame:.2f}" + ("  OK" if ok else "  CHECK"))

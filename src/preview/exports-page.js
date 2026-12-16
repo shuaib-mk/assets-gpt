@@ -43,6 +43,7 @@ export async function renderExportsPage(descriptor) {
   const dlReady = new Promise((r) => dl.addEventListener("load", r));
 
   let stateInput = null;
+  let pokeInput = null;
   let pending = null;
   const rv = new Rive({
     src: `${base}rive/${name}.riv`,
@@ -52,7 +53,8 @@ export async function renderExportsPage(descriptor) {
     onLoad: () => {
       rv.resizeDrawingSurfaceToCanvas();
       const inputs = rv.stateMachineInputs(riveInputs.stateMachine);
-      stateInput = inputs.find((i) => i.name === "state");
+      stateInput = inputs.find((i) => i.name === "mood");
+      pokeInput = inputs.find((i) => i.name === "poke");
       say(`rive: loaded, inputs ${inputs.map((i) => i.name).join(", ")}`);
       if (pending !== null) stateInput.value = pending;
     },
@@ -60,16 +62,22 @@ export async function renderExportsPage(descriptor) {
 
   async function show(s) {
     const [state, direction] = s === "walk-left" ? ["walk", "left"] : [s, undefined];
-    rig.setState(state, { direction });
+    if (s !== "signature") rig.setState(state, { direction });
     await lwReady;
     const m = lw.markers.find((mk) => mk.payload.name === s);
     lw.playSegments([m.time, m.time + m.duration], true);
     await dlReady;
     dl.loadAnimation(`${name}-${s}`);
-    pending = riveInputs.inputs.state[s];
-    if (stateInput) {
-      stateInput.value = pending;
-      say(`rive: state input = ${pending}`);
+    if (s === "signature") {
+      rig.poke();
+      pokeInput?.fire();
+      say("rive: poke fired");
+    } else {
+      pending = riveInputs.inputs.mood[s];
+      if (stateInput) {
+        stateInput.value = pending;
+        say(`rive: mood input = ${pending}`);
+      }
     }
     document.getElementById("gif").src = `${base}sprites/${name}-${s}.gif`;
     document.querySelectorAll("#states button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === s)));

@@ -21,7 +21,7 @@ export function mountCharacterPreview(descriptor) {
     b.type = "button";
     b.textContent = name;
     b.dataset.state = name;
-    b.addEventListener("click", () => ch.setState(name));
+    b.addEventListener("click", () => (name === "signature" ? ch.poke() : ch.setState(name)));
     statesEl.appendChild(b);
     buttons.set(name, b);
   });
