@@ -83,7 +83,7 @@ export const geo = {
     g.translate(0, 0, -d / 2);
     return g;
   },
-  /** Tube along a smooth curve through [x, y, z] points. */
+  /** Tube along a smooth curve through [x, y, z] points (character space: mesh with p: [0, 0, 0]). */
   tube: (pts, r = 0.05, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed), 48, r, 12, closed),
   star4: (r = 0.1) => {
     const k = r * 0.22;
@@ -172,7 +172,7 @@ export function eyes(B, o) {
   ["left", "right"].forEach((side, i) => {
     const x = o.cx[i], y = o.y, z = o.z;
     const yaw = (o.yaw ?? 14) * (i ? 1 : -1);
-    B.joint(`${side}-eye`, o.parent, [x, y, z]);
+    B.joint(`${side}-eye`, Array.isArray(o.parent) ? o.parent[i] : o.parent, [x, y, z]); // one parent, or one per eye (eye stalks)
     B.joint(`${side}-blink`, `${side}-eye`, [x, y, z]);
     B.joint(`${side}-eye-open`, `${side}-blink`, [x, y, z]);
     B.mesh(`${side}-eye-open`, geo.sphere(1), eyeWhite(), { s: [rx, ry, rx * depth], r: [0, yaw, 0], name: `${side}-sclera` });
@@ -315,7 +315,7 @@ export function fx3(B, o) {
   for (let i = 1; i <= 3; i++) {
     B.joint(`z-${i}`, "root", o.z);
     const zg = geo.tube(Z.map(([x, y]) => [o.z[0] + x, o.z[1] + y, o.z[2]]), 0.022);
-    B.mesh(`z-${i}`, zg, zmat);
+    B.mesh(`z-${i}`, zg, zmat, { p: [0, 0, 0] }); // tube is built in character space
     hide(`z-${i}`);
   }
   const cols = [FX3.gold, FX3.sky, FX3.blush, FX3.green, FX3.orange].map((c) => clay(c, { rough: 0.35, coat: 0.6, name: `confetti-${c}` }));
