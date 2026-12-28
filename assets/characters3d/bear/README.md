@@ -61,7 +61,7 @@ ch.lookAt(x, y); ch.poke(); ch.pause(); ch.play(); ch.scrub(0.4);
 
 React: `import { Bear } from "./assets/characters3d/bear/Bear.jsx"; <Bear state="happy" size={240} />`. One shared WebGL renderer draws every 3D character on a page, so a page can hold many.
 
-## glTF (`exports/glb/bear.glb`, 556 KB)
+## glTF (`exports/glb/bear.glb`, 557 KB)
 
 10 clips: `idle`, `happy`, `sad`, `celebrate`, `thinking`, `wave`, `walk`, `sleep`, `signature`, `walk-left`. Plain glTF 2.0 (no compression extensions), valid in the Khronos glTF-Validator with 0 errors and 0 warnings. It loads in three.js, Babylon.js, `<model-viewer>`, Blender, Unity and Godot glTF importers.
 
@@ -79,4 +79,4 @@ Sprite sheets and GIFs of every clip are in `exports/sprites/` (256 px frames, 2
 
 ## Verified
 
-[EVIDENCE.md](./EVIDENCE.md): browser check 34/34 checks passed; glb vs rig worst state mean 0.29/255, worst frame 0.474; 21 files and 32 runtime checks in the play-test, 0 quarantined. Frame budget: 0.036 ms per frame (animation + pose); render measured 14 fps on ANGLE (CPU-emulated WebGL, not a GPU).
+[EVIDENCE.md](./EVIDENCE.md): browser check 34/34 checks passed; glb vs rig worst state mean 0.29/255, worst frame 0.474; 21 files and 32 runtime checks in the play-test, 0 quarantined. Frame budget: 0.055 ms per frame (animation + pose); render measured 6 fps on ANGLE (CPU-emulated WebGL, not a GPU).

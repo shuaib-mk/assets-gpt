@@ -528,8 +528,8 @@
     }
   ],
   "qc": {
-    "seamRatio": 1.19,
-    "maxStep": 0.546
+    "seamRatio": 0.75,
+    "maxStep": 0.865
   },
   "source": "baked from the GSAP rig; identical timelines to the Lottie / glTF export"
 }
