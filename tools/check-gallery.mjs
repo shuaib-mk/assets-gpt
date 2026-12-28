@@ -22,7 +22,7 @@ await withServer(async (base) => {
   await page.waitForFunction(() => window.__gallery);
   await page.waitForTimeout(1500);
   const info = await page.evaluate(() => ({ n: window.__gallery.cards.length, names: window.__gallery.assets.map((a) => a.name) }));
-  check("gallery lists every asset", info.n >= 11, `${info.n}: ${info.names.join(", ")}`);
+  check("gallery lists every asset", info.n >= 12, `${info.n}: ${info.names.join(", ")}`);
   // scroll through so every card mounts
   for (let y = 0; y < 4000; y += 600) { await page.mouse.wheel(0, 600); await page.waitForTimeout(150); }
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -82,11 +82,15 @@ await withServer(async (base) => {
   check("search with no match shows empty message", empty);
 
   // categories
-  await page.click('#tabs button[data-cat="characters"]');
-  const nChars = await page.locator(".gl-card:not([hidden])").count();
+  const cats = await page.evaluate(() => window.__gallery.assets.reduce((m, a) => ({ ...m, [a.category]: (m[a.category] || 0) + 1 }), {}));
+  const tabCounts = {};
+  for (const c of Object.keys(cats)) {
+    await page.click(`#tabs button[data-cat="${c}"]`);
+    tabCounts[c] = await page.locator(".gl-card:not([hidden])").count();
+  }
   const tabs = await page.locator("#tabs button").allTextContents();
   await page.click('#tabs button[data-cat="all"]');
-  check("category tabs: characters only, no empty tabs", nChars === info.n && tabs.length === 2, `tabs: ${tabs.join(" | ")}`);
+  check("category tabs: 2D / 3D characters, each filters exactly", Object.keys(cats).every((c) => tabCounts[c] === cats[c]), `tabs: ${tabs.join(" | ")}`);
   const subjects = await page.evaluate(() => window.__gallery.assets.map((a) => a.title));
   check("every character is a different subject", new Set(subjects).size === subjects.length, subjects.join(", "));
 

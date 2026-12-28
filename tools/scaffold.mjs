@@ -4,8 +4,9 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { ROOT } from "./serve.mjs";
 
-const [name, Title = name[0].toUpperCase() + name.slice(1)] = process.argv.slice(2);
-const dir = path.join(ROOT, "assets/characters", name);
+// node tools/scaffold.mjs <name> <Title> [characters|characters3d]
+const [name, Title = name[0].toUpperCase() + name.slice(1), kind = "characters"] = process.argv.slice(2);
+const dir = path.join(ROOT, "assets", kind, name);
 mkdirSync(dir, { recursive: true });
 const head = (t) => `<!doctype html>
 <html lang="en">
@@ -30,7 +31,7 @@ const files = {
 <body>
   <script type="module">
     import character from "./${name}.js";
-    import { renderExportsPage } from "../../../src/preview/exports-page.js";
+    import { ${kind === "characters3d" ? "renderExportsPage3D as renderExportsPage" : "renderExportsPage"} } from "../../../src/preview/${kind === "characters3d" ? "exports3d-page.js" : "exports-page.js"}";
     renderExportsPage(character);
   </script>
 </body>
@@ -69,4 +70,4 @@ export default ${Title};
 `,
 };
 for (const [f, text] of Object.entries(files)) writeFileSync(path.join(dir, f), text);
-console.log(`scaffolded ${Object.keys(files).join(", ")} in assets/characters/${name}`);
+console.log(`scaffolded ${Object.keys(files).join(", ")} in assets/${kind}/${name}`);

@@ -1,0 +1,228 @@
+{
+  "name": "bear",
+  "kind": "3d",
+  "export_vs_rig": {
+    "per_state": {
+      "idle": {
+        "mean": 0.222,
+        "max": 0.396
+      },
+      "happy": {
+        "mean": 0.141,
+        "max": 0.368
+      },
+      "sad": {
+        "mean": 0.224,
+        "max": 0.474
+      },
+      "celebrate": {
+        "mean": 0.125,
+        "max": 0.428
+      },
+      "thinking": {
+        "mean": 0.063,
+        "max": 0.125
+      },
+      "wave": {
+        "mean": 0.29,
+        "max": 0.427
+      },
+      "walk": {
+        "mean": 0.164,
+        "max": 0.252
+      },
+      "sleep": {
+        "mean": 0.151,
+        "max": 0.249
+      },
+      "signature": {
+        "mean": 0.126,
+        "max": 0.374
+      },
+      "walk-left": {
+        "mean": 0.162,
+        "max": 0.253
+      }
+    },
+    "worst_mean": 0.29,
+    "worst_frame": 0.474
+  },
+  "playtest": {
+    "files": 21,
+    "runtime_checks": 32,
+    "quarantined": []
+  },
+  "glb": {
+    "bytes": 570328,
+    "validator_errors": 0,
+    "validator_warnings": 0,
+    "clips": [
+      {
+        "name": "idle",
+        "duration": 4,
+        "tracks": 106
+      },
+      {
+        "name": "happy",
+        "duration": 1,
+        "tracks": 106
+      },
+      {
+        "name": "sad",
+        "duration": 3,
+        "tracks": 106
+      },
+      {
+        "name": "celebrate",
+        "duration": 2.4000000953674316,
+        "tracks": 106
+      },
+      {
+        "name": "thinking",
+        "duration": 3,
+        "tracks": 106
+      },
+      {
+        "name": "wave",
+        "duration": 1.2000000476837158,
+        "tracks": 106
+      },
+      {
+        "name": "walk",
+        "duration": 0.8999999761581421,
+        "tracks": 106
+      },
+      {
+        "name": "sleep",
+        "duration": 3.5999999046325684,
+        "tracks": 106
+      },
+      {
+        "name": "signature",
+        "duration": 2,
+        "tracks": 106
+      },
+      {
+        "name": "walk-left",
+        "duration": 0.8999999761581421,
+        "tracks": 106
+      }
+    ]
+  },
+  "look": {
+    "gsap_pupil_units": {
+      "left": [
+        -0.048,
+        0.0002
+      ],
+      "right": [
+        0.048,
+        0.0002
+      ],
+      "up": [
+        0,
+        0.0555
+      ],
+      "down": [
+        0,
+        -0.0555
+      ]
+    },
+    "gsap_head_yaw_rad": {
+      "left": -0.5236,
+      "right": 0.4887
+    },
+    "glb_left_vs_right_changed_pct": 0.74,
+    "glb_up_vs_down_changed_pct": 0.7
+  },
+  "interaction": {
+    "rig_signature_peak_changed_pct": 24.06,
+    "rig_signature_peak_mae": 16.9,
+    "glb_poke_peak_changed_pct": 23.89,
+    "glb_poke_peak_mae": 16.76,
+    "glb_sequence_from_idle": [
+      "idle",
+      "signature",
+      "idle"
+    ],
+    "glb_sequence_from_sad": [
+      "sad",
+      "signature",
+      "sad"
+    ]
+  },
+  "moods": {
+    "idle": [
+      "idle:1.00"
+    ],
+    "happy": [
+      "happy:1.00"
+    ],
+    "sad": [
+      "sad:1.00"
+    ],
+    "celebrate": [
+      "celebrate:1.00"
+    ],
+    "thinking": [
+      "thinking:1.00"
+    ],
+    "wave": [
+      "wave:1.00"
+    ],
+    "walk": [
+      "walk:1.00"
+    ],
+    "sleep": [
+      "sleep:1.00"
+    ],
+    "walk-left": [
+      "walk-left:1.00"
+    ]
+  },
+  "no_pop": {
+    "glb_crossfade_60fps": {
+      "celebrate-sad": {
+        "worst_frame_changed_pct": 13.68,
+        "baseline_changed_pct": 14.56,
+        "hard_cut_changed_pct": 14.07,
+        "pop": false
+      },
+      "happy-sleep": {
+        "worst_frame_changed_pct": 9.71,
+        "baseline_changed_pct": 13.61,
+        "hard_cut_changed_pct": 6.61,
+        "pop": false
+      },
+      "idle-happy": {
+        "worst_frame_changed_pct": 8.36,
+        "baseline_changed_pct": 11.86,
+        "hard_cut_changed_pct": 5.31,
+        "pop": false
+      },
+      "sleep-celebrate": {
+        "worst_frame_changed_pct": 15.44,
+        "baseline_changed_pct": 15.08,
+        "hard_cut_changed_pct": 10.92,
+        "pop": false
+      }
+    },
+    "gsap_browser_check": {
+      "no rotation pops (all ": "worst 17.0\u00b0/frame (happy\u2192thinking)",
+      "no scale/eyelid pops  ": "worst 0.066/frame (idle\u2192sad)",
+      "no eye-shape pops (scale swap)  ": "worst 0.21/frame (happy\u2192idle)"
+    }
+  },
+  "browser_check": "34/34 checks passed",
+  "frame_budget": "0.036 ms per frame (animation + pose); render measured 14 fps on ANGLE (CPU-emulated WebGL, not a GPU)",
+  "verdict": {
+    "look": true,
+    "interaction": true,
+    "moods": true,
+    "no_pop": true,
+    "glb_valid_and_playtested": true,
+    "export_fidelity": true,
+    "browser_check": true
+  },
+  "pass": true
+}

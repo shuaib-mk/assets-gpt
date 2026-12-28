@@ -5,6 +5,9 @@ import { mkdir } from "node:fs/promises";
 import { withServer } from "./serve.mjs";
 
 const NAME = process.argv[2] || "slime";
+import { existsSync } from "node:fs";
+const KIND = existsSync(`assets/characters3d/${NAME}`) ? "characters3d" : "characters";
+const IS3D = KIND === "characters3d";
 const OUT = `.checks/e2e/${NAME}`;
 await mkdir(OUT, { recursive: true });
 const results = [];
@@ -25,7 +28,7 @@ await withServer(async (base) => {
   // ---------------- desktop preview page ----------------
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   watch(page, "preview");
-  await page.goto(`${base}/assets/characters/${NAME}/preview.html`);
+  await page.goto(`${base}/assets/${KIND}/${NAME}/preview.html`);
   await page.waitForFunction(() => window.character && window.__fps);
   await page.waitForTimeout(800);
 
@@ -35,17 +38,7 @@ await withServer(async (base) => {
   const missing = required.filter((p) => !parts.includes(p));
   check("rig: required named parts present", missing.length === 0, `${parts.length} named parts${missing.length ? ", missing " + missing.join(",") : ""}`);
 
-  const getProps = () =>
-    page.evaluate(() => {
-      const g = window.character.parts;
-      return {
-        state: window.character.state,
-        lpx: g["left-pupil"]._gsap.x, lpy: g["left-pupil"]._gsap.y,
-        rpx: g["right-pupil"]._gsap.x,
-        rigY: g.rig._gsap.y, armL: g["left-arm"]._gsap.rotation,
-        lean: g.lean._gsap.rotation, svgX: window.character.el._gsap?.x ?? 0,
-      };
-    });
+  const getProps = () => page.evaluate(() => window.character.probe());
   const parse = (v) => (typeof v === "string" ? parseFloat(v) : v);
 
   // 1. every state button
@@ -68,12 +61,13 @@ await withServer(async (base) => {
     await page.mouse.move(cx + dx, cy + dy, { steps: 6 });
     await page.waitForTimeout(450);
     const p = await getProps();
-    gaze[name] = { x: parse(p.lpx), y: parse(p.lpy) };
+    gaze[name] = { x: p.gaze[0], y: p.gaze[1] };
   }
-  check("hover: pupils look left", gaze.left.x < -3, `x=${gaze.left.x.toFixed(2)}`);
-  check("hover: pupils look right", gaze.right.x > 3, `x=${gaze.right.x.toFixed(2)}`);
-  check("hover: pupils look up", gaze.up.y < -3, `y=${gaze.up.y.toFixed(2)}`);
-  check("hover: pupils look down", gaze.down.y > 3, `y=${gaze.down.y.toFixed(2)}`);
+  // gaze is normalized: 1 = the pupil's full travel
+  check("hover: pupils look left", gaze.left.x < -0.5, `gaze x=${gaze.left.x.toFixed(2)}`);
+  check("hover: pupils look right", gaze.right.x > 0.5, `gaze x=${gaze.right.x.toFixed(2)}`);
+  check("hover: pupils look up", gaze.up.y < -0.5, `gaze y=${gaze.up.y.toFixed(2)}`);
+  check("hover: pupils look down", gaze.down.y > 0.5, `gaze y=${gaze.down.y.toFixed(2)}`);
   await page.mouse.move(cx + 300, cy - 200);
   await page.waitForTimeout(300);
   await page.locator("#stage").screenshot({ path: `${OUT}/hover-look-up-right.png` });
@@ -84,15 +78,12 @@ await withServer(async (base) => {
   const sig = await page.evaluate(() => window.character.states.includes("signature"));
   const sigDur = await page.evaluate(() => window.character._internal.loopDuration("signature") || 1.8);
   const motion = page.evaluate(() => new Promise((res) => {
-    const g = window.character.parts;
-    const keys = Object.keys(g);
-    const snap = () => keys.map((k) => [g[k]._gsap?.x || 0, g[k]._gsap?.y || 0, g[k]._gsap?.rotation || 0, g[k]._gsap?.scaleX ?? 1, g[k]._gsap?.scaleY ?? 1].map((v) => parseFloat(v) || 0));
+    const snap = () => window.character.probe().all;
     const a = snap();
     let maxMove = 0;
     const t0 = performance.now();
     const tick = () => {
-      const b = snap();
-      b.forEach((v, i) => { const d = Math.abs(v[0] - a[i][0]) + Math.abs(v[1] - a[i][1]) + Math.abs(v[2] - a[i][2]) / 4 + (Math.abs(v[3] - a[i][3]) + Math.abs(v[4] - a[i][4])) * 40; if (d > maxMove) maxMove = d; });
+      snap().forEach((v, i) => { const d = v.reduce((acc, x, k) => acc + Math.abs(x - a[i][k]), 0); if (d > maxMove) maxMove = d; });
       performance.now() - t0 < 900 ? requestAnimationFrame(tick) : res(maxMove);
     };
     requestAnimationFrame(tick);
@@ -107,6 +98,9 @@ await withServer(async (base) => {
   check("click: returns to previous state", (await page.evaluate(() => window.character.state)) === before, `back to ${await page.evaluate(() => window.character.state)}`);
 
   // 4. drag: lean toward motion; fast = scared; release springs home
+  // 3D: drawing is paused during the drag so pointer events arrive at real-input speed on
+  // this GPU-less sandbox (the rig, drag physics and states still run every frame)
+  if (IS3D) await page.evaluate(() => window.character._internal.setRender(false));
   await page.mouse.move(cx, cy + 40);
   await page.mouse.down();
   for (let i = 1; i <= 20; i++) {
@@ -122,13 +116,16 @@ await withServer(async (base) => {
   }
   await page.waitForTimeout(60);
   const fast = await getProps();
+  if (IS3D) await page.evaluate(() => window.character._internal.render());
   await page.locator("#stage").screenshot({ path: `${OUT}/drag-fast-scared.png` });
   check("drag fast: scared face", fast.state === "scared", `state=${fast.state}`);
   check("drag fast: leans toward drag (left)", parse(fast.lean) < -0.5, `lean=${parse(fast.lean).toFixed(2)}°`);
   await page.mouse.up();
   await page.waitForTimeout(1500);
+  if (IS3D) await page.evaluate(() => window.character._internal.setRender(true));
   const home = await getProps();
-  check("release: springs home and restores state", Math.abs(parse(home.svgX)) < 1 && home.state === "idle", `x=${parse(home.svgX).toFixed(2)}, state=${home.state}`);
+  if (IS3D) check("drag: spins the model on its turntable", Math.abs(fast.turn) > 20, `turned ${fast.turn.toFixed(0)}°`);
+  check("release: springs home and restores state", Math.abs(home.home) < 1 && home.state === "idle", `${IS3D ? "turn" : "x"}=${home.home.toFixed(2)}, state=${home.state}`);
 
   // 5. scrub: slider drives loop progress
   await page.click('#states button[data-state="happy"]');
@@ -136,7 +133,7 @@ await withServer(async (base) => {
   const scrubAt = async (v) => {
     await page.locator("#scrub").fill(String(v));
     await page.waitForTimeout(120);
-    return page.evaluate(() => ({ y: window.character.parts.rig._gsap.y, paused: window.character.paused }));
+    return page.evaluate(() => ({ y: window.character.probe().rigUp, paused: window.character.paused }));
   };
   const a = await scrubAt(0.05), b = await scrubAt(0.35), c = await scrubAt(0.35);
   check("scrub: slider pauses and drives progress", a.paused && Math.abs(parse(a.y) - parse(b.y)) > 5 && parse(b.y) === parse(c.y), `rig y @0.05=${parse(a.y).toFixed(1)}, @0.35=${parse(b.y).toFixed(1)}`);
@@ -145,38 +142,38 @@ await withServer(async (base) => {
   // 6. no popping: per-frame deltas across every state-to-state switch
   const pop = await page.evaluate(async (states) => {
     const s = window.character;
-    const g = s.parts;
-    const read = () => ({
-      armL: g["left-arm"]._gsap.rotation, armR: g["right-arm"]._gsap.rotation, head: g.head._gsap.rotation,
-      sx: g.rig._gsap.scaleX, sy: g.rig._gsap.scaleY, eyeO: Number(getComputedStyle(g["left-eye-open"]).opacity),
-      happyO: Number(getComputedStyle(g["left-eye-happy"]).opacity), lid: g["left-eyelid"]._gsap.scaleY,
-    });
-    const num = (v) => (typeof v === "string" ? parseFloat(v) : v);
+    const read = () => s.probe();
     let worst = { rot: 0, scale: 0, op: 0, where: "" };
     for (const from of states) for (const to of states) {
       if (from === to) continue;
+      // step the timelines at exactly 1/60 s per sample, independent of the page's frame rate
       s.setState(from, { immediate: true });
-      await new Promise((r) => setTimeout(r, 120));
+      s.scrub(0.3);
+      s.play();
       s.setState(to);
+      const M = s._internal.master;
+      M.pause();
       let prev = read();
       for (let f = 0; f < 50; f++) {
-        await new Promise((r) => requestAnimationFrame(r));
+        M.time(M.time() + 1 / 60);
+        s._internal.apply?.();
         const cur = read();
-        const rot = Math.max(...["armL", "armR", "head"].map((k) => Math.abs(num(cur[k]) - num(prev[k]))));
-        const sc = Math.max(Math.abs(num(cur.sx) - num(prev.sx)), Math.abs(num(cur.sy) - num(prev.sy)), Math.abs(num(cur.lid) - num(prev.lid)));
-        const op = Math.max(Math.abs(cur.eyeO - prev.eyeO), Math.abs(cur.happyO - prev.happyO));
+        const rot = Math.max(...cur.rot.map((v, k) => Math.abs(v - prev.rot[k])));
+        const sc = Math.max(...cur.sc.map((v, k) => Math.abs(v - prev.sc[k])));
+        const op = Math.max(...cur.op.map((v, k) => Math.abs(v - prev.op[k])));
         if (rot > worst.rot) worst = { ...worst, rot, rotWhere: `${from}→${to}` };
         if (sc > worst.scale) worst = { ...worst, scale: sc, scaleWhere: `${from}→${to}` };
         if (op > worst.op) worst = { ...worst, op, opWhere: `${from}→${to}` };
         prev = cur;
       }
     }
+    s.play();
     s.setState("idle");
     return worst;
   }, STATES);
   check("transitions: no rotation pops (all 56 state pairs)", pop.rot < 30, `worst ${pop.rot.toFixed(1)}°/frame (${pop.rotWhere})`);
   check("transitions: no scale/eyelid pops", pop.scale < 0.2, `worst ${pop.scale.toFixed(3)}/frame (${pop.scaleWhere})`);
-  check("transitions: no opacity pops", pop.op < 0.5, `worst ${pop.op.toFixed(2)}/frame (${pop.opWhere})`);
+  check(IS3D ? "transitions: no eye-shape pops (scale swap)" : "transitions: no opacity pops", pop.op < 0.5, `worst ${pop.op.toFixed(2)}/frame (${pop.opWhere})`);
 
   // 7. frame rate under load: 3s of celebrate (most expensive state)
   await page.click('#states button[data-state="celebrate"]');
@@ -191,13 +188,29 @@ await withServer(async (base) => {
     t.sort((a, b) => a - b);
     return { fps: Math.round(1000 / (t.reduce((a, b) => a + b, 0) / t.length)), p95: t[Math.floor(t.length * 0.95)].toFixed(1), frames: t.length };
   });
-  check("60fps: celebrate for 3s", perf.fps >= 58, `${perf.fps} fps avg, p95 frame ${perf.p95} ms over ${perf.frames} frames`);
+  if (IS3D) {
+    // This sandbox has no GPU (WebGL runs on SwiftShader, a CPU emulator), so frame rate
+    // measures the emulator. Measure what the asset costs: rig update time per frame.
+    const cost = await page.evaluate(() => {
+      const I = window.character._internal;
+      const t0 = performance.now();
+      for (let i = 0; i < 600; i++) {
+        I.master.time(I.master.time() + 1 / 60);
+        I.apply();
+      }
+      const t1 = performance.now();
+      const gl = document.createElement("canvas").getContext("webgl2");
+      const ext = gl?.getExtension("WEBGL_debug_renderer_info");
+      return { msPerFrame: (t1 - t0) / 600, renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "unknown" };
+    });
+    check("60fps budget: rig update per frame < 2 ms", cost.msPerFrame < 2, `${cost.msPerFrame.toFixed(3)} ms per frame (animation + pose); render measured ${perf.fps} fps on ${cost.renderer.split("(")[0].trim()} ${/SwiftShader/.test(cost.renderer) ? "(CPU-emulated WebGL, not a GPU)" : ""}`);
+  } else check("60fps: celebrate for 3s", perf.fps >= 58, `${perf.fps} fps avg, p95 frame ${perf.p95} ms over ${perf.frames} frames`);
   await page.close();
 
   // ---------------- mobile 390px ----------------
   const m = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
   watch(m, "mobile");
-  await m.goto(`${base}/assets/characters/${NAME}/preview.html`);
+  await m.goto(`${base}/assets/${KIND}/${NAME}/preview.html`);
   await m.waitForFunction(() => window.character);
   await m.waitForTimeout(900);
   const overflow = await m.evaluate(() => document.documentElement.scrollWidth);
@@ -215,28 +228,28 @@ await withServer(async (base) => {
   // ---------------- React page ----------------
   const r = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   watch(r, "react");
-  await r.goto(`${base}/assets/characters/${NAME}/react-preview.html`);
-  await r.waitForSelector('[data-testid="react-character"] svg');
+  await r.goto(`${base}/assets/${KIND}/${NAME}/react-preview.html`);
+  await r.waitForSelector('[data-testid="react-character"] .kiro-character');
   const count = await r.locator(".kiro-character").count();
   await r.getByRole("button", { name: "celebrate" }).click();
   await r.waitForTimeout(1200);
   const logText = await r.locator(".pv-log").textContent();
   await r.screenshot({ path: `${OUT}/react.png` });
-  check("React: 3 independent instances mount (StrictMode)", count === 3, `found ${count} svgs`);
+  check("React: 3 independent instances mount (StrictMode)", count === 3, `found ${count} ${IS3D ? "canvases" : "svgs"}`);
   check("React: state prop drives the rig + onStateChange fires", logText.includes("→ celebrate"), logText.split("\n")[0]);
   await r.close();
 
   // ---------------- exports page ----------------
   const e = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   watch(e, "exports");
-  await e.goto(`${base}/assets/characters/${NAME}/exports.html`);
+  await e.goto(`${base}/assets/${KIND}/${NAME}/exports.html`);
   await e.waitForFunction(() => window.__exports);
   await e.evaluate(() => window.__exports.ready);
   await e.waitForTimeout(1500);
   await e.click('#states button[data-state="wave"]');
   await e.waitForTimeout(1500);
-  const rv = await e.evaluate(() => {
-    const c = document.getElementById("rv");
+  const rv = await e.evaluate((is3d) => {
+    const c = is3d ? document.querySelector("#glb canvas") : document.getElementById("rv");
     const d = document.createElement("canvas");
     d.width = c.width; d.height = c.height;
     const ctx = d.getContext("2d");
@@ -245,10 +258,11 @@ await withServer(async (base) => {
     let ink = 0;
     for (let i = 3; i < px.length; i += 4) if (px[i] > 0) ink++;
     return ink / (px.length / 4);
-  });
+  }, IS3D);
   const logE = await e.locator("#log").textContent();
   await e.screenshot({ path: `${OUT}/exports.png`, fullPage: true });
-  check("exports: Rive canvas draws via state machine", rv > 0.1, `coverage ${(rv * 100).toFixed(1)}%; ${logE.split("\n").find((l) => l.startsWith("rive:")) || ""}`);
+  if (IS3D) check("exports: .glb plays in three.js with mood clips", rv > 0.05 && logE.includes("glb: mood wave"), `coverage ${(rv * 100).toFixed(1)}%; ${logE.split("\n").find((l) => l.startsWith("glb: loaded")) || ""}`);
+  else check("exports: Rive canvas draws via state machine", rv > 0.1, `coverage ${(rv * 100).toFixed(1)}%; ${logE.split("\n").find((l) => l.startsWith("rive:")) || ""}`);
   await e.close();
 
   check("no console errors on any page", errors.length === 0, errors.slice(0, 5).join(" | "));

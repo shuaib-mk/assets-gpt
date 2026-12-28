@@ -491,6 +491,23 @@ export function createCharacter(container, def, options = {}) {
       return paused;
     },
     states: Object.keys(def.states).filter((s) => !def.states[s].internal),
+    /** Normalized snapshot for automated checks (same shape in the 2D and 3D engines). */
+    probe() {
+      const n = (el, k) => (el ? parseFloat(gsap.getProperty(el, k)) || 0 : 0);
+      const lt = (def.lookTargets || []).find((t) => t.part === "left-pupil") || { x: 1, y: 1 };
+      const op = (el) => (el ? Number(getComputedStyle(el).opacity) : 0);
+      return {
+        state: stateName,
+        gaze: [n(P["left-pupil"], "x") / lt.x, n(P["left-pupil"], "y") / lt.y],
+        rigUp: -n(P.rig, "y"),
+        lean: lean.rotation,
+        home: n(svg, "x"),
+        rot: [n(P["left-arm"], "rotation"), n(P["right-arm"], "rotation"), n(P.head, "rotation")],
+        sc: [n(P.rig, "scaleX"), n(P.rig, "scaleY"), n(P["left-eyelid"], "scaleY")],
+        op: [op(P["left-eye-open"]), op(P["left-eye-happy"])],
+        all: Object.values(P).map((el) => [n(el, "x"), n(el, "y"), n(el, "rotation") / 4, n(el, "scaleX") * 40, n(el, "scaleY") * 40]),
+      };
+    },
     el: svg,
     parts: P,
     // Exporter hooks (tools/bake.mjs). Not part of the stable API.

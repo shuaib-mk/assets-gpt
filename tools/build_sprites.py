@@ -31,9 +31,9 @@ bake = ROOT / ".checks/bake" / asset
 rig = json.loads((bake / "rig.json").read_text())
 fps = rig["spriteFps"]
 vb = rig["viewBox"]
-out = ROOT / "assets/characters" / asset / "exports/sprites"
+out = ROOT / rig.get("assetDir", f"assets/characters/{asset}") / "exports/sprites"
 out.mkdir(parents=True, exist_ok=True)
-PIVOT = ((120 - vb[0]) / vb[2], (214 - vb[1]) / vb[3])  # feet on the ground line, normalized
+PIVOT = (rig["pivot"]["x"], rig["pivot"]["y"]) if "pivot" in rig else ((120 - vb[0]) / vb[2], (214 - vb[1]) / vb[3])  # feet on the ground line, normalized
 
 summary = []
 for seg in rig["segments"]:
@@ -75,7 +75,7 @@ for seg in rig["segments"]:
         "pivot": {"x": PIVOT[0], "y": round(PIVOT[1], 4)},
         "frames": rects,
         "qc": {"seamRatio": round(seam / big, 2), "maxStep": round(big, 3)},
-        "source": "baked from the GSAP rig (tools/bake.mjs); identical timelines to the Lottie export",
+        "source": "baked from the GSAP rig; identical timelines to the Lottie / glTF export",
     }
     (out / f"{asset}-{st}.meta.json").write_text(json.dumps(meta, indent=2))
 

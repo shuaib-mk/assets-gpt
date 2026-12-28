@@ -13,7 +13,8 @@ const assets = Object.entries(modules)
   .sort((a, b) => rank(a.name) - rank(b.name) || a.title.localeCompare(b.title));
 
 // Characters only. Tabs appear for any category that has assets.
-const CATEGORIES = [["all", "All"], ...[...new Set(assets.map((a) => a.category))].map((c) => [c, c[0].toUpperCase() + c.slice(1)])];
+const LABELS = { characters: "2D characters", "3d": "3D characters" };
+const CATEGORIES = [["all", "All"], ...[...new Set(assets.map((a) => a.category))].map((c) => [c, LABELS[c] || c[0].toUpperCase() + c.slice(1)])];
 
 const grid = document.getElementById("grid");
 const search = document.getElementById("search");
@@ -56,7 +57,7 @@ const cards = assets.map((a) => {
   el.className = "gl-card";
   el.dataset.name = a.name;
   el.innerHTML = `
-    <header><h2>${a.title}${a.nickname ? `<small>“${a.nickname}”</small>` : ""}</h2><span class="cat">${a.category}</span></header>
+    <header><h2>${a.title}${a.nickname ? `<small>“${a.nickname}”</small>` : ""}</h2><span class="cat">${a.category === "3d" ? "3D" : "2D"}</span></header>
     <p class="tag">${a.tagline || ""}</p>
     <div class="gl-stage"><div class="host" aria-label="${a.title}, interactive"></div></div>
     <div class="gl-states" role="group" aria-label="${a.title} states">

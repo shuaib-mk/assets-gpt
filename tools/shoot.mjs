@@ -6,6 +6,8 @@ import { execFileSync } from "node:child_process";
 import { withServer } from "./serve.mjs";
 
 const [name, wait = "1300"] = process.argv.slice(2);
+import { existsSync } from "node:fs";
+const kind = existsSync(`assets/characters3d/${name}`) ? "characters3d" : "characters";
 const dir = `.checks/shots/${name}`;
 await mkdir(dir, { recursive: true });
 await withServer(async (base) => {
@@ -14,7 +16,7 @@ await withServer(async (base) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => (m.type() === "error" || m.type() === "warning") && errors.push(m.text()));
-  await page.goto(`${base}/assets/characters/${name}/preview.html`);
+  await page.goto(`${base}/assets/${kind}/${name}/preview.html`);
   await page.waitForFunction(() => window.character);
   const states = await page.evaluate(() => window.character.states);
   await page.mouse.move(0, 0);
