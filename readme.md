@@ -1,30 +1,55 @@
 # assets-gpt
 
-A cast of rigged, interactive animated characters for apps and websites, in a Duolingo-style soft 3D look. Every character is a different subject. Each is an SVG + GSAP rig with a state machine and an API, plus exports baked from the same timelines: Lottie JSON, dotLottie, Rive (`.riv` with `mood`, `lookX`/`lookY` and `poke` inputs), sprite sheets and GIF. Each ships with an `EVIDENCE.md` of measured proof.
+A cast of rigged, interactive animated characters for apps and websites, in a Duolingo-style soft 3D clay look. Every character is a different subject. 31 characters: 21 in 2D and 10 in 3D.
+
+- **2D** characters are SVG + GSAP rigs with a state machine and an API, plus exports baked from the same timelines: Lottie JSON, dotLottie, Rive (`.riv` with `mood`, `lookX`/`lookY` and `poke` inputs), sprite sheets and GIF.
+- **3D** characters are Three.js + GSAP rigs with the same moods, signature move and API, plus a `.glb` (glTF 2.0, one animation clip per mood, validator-clean) with a small player (`src/rig3d/glb-player.js`: `setMood`, `poke`, `lookAt`), sprite sheets and GIF.
+
+Each ships with an `EVIDENCE.md` of measured proof.
 
 The Slime is the style and quality anchor. Every other character matches its shading, gloss, eye style, canvas (280×280 stage, ground line y=214) and contact shadow.
 
-![The cast](docs/cast.png)
+![Batch 1](docs/cast.png)
 
-![Batch 1 moods and signature moves](docs/batch-1-moods.png)
+![Batch 2: 10 in 3D, 10 in 2D](docs/batch-2.png)
 
 ## Cast
 
-| Character | Batch | Signature move | Browser check | Play-test | Evidence | Docs |
-|---|---|---|---|---|---|---|
-| Slime "Bloop" | anchor | the jelly boing | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/slime/README.md) · [EVIDENCE](assets/characters/slime/EVIDENCE.md) |
-| Knight "Sir Clank" | 1 | sword flourish | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/knight/README.md) · [EVIDENCE](assets/characters/knight/EVIDENCE.md) |
-| Robot "Bolt" | 1 | antenna sparks | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/robot/README.md) · [EVIDENCE](assets/characters/robot/EVIDENCE.md) |
-| Cat "Mochi" | 1 | the big stretch | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/cat/README.md) · [EVIDENCE](assets/characters/cat/EVIDENCE.md) |
-| Wizard "Merlo" | 1 | cast a spell | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/wizard/README.md) · [EVIDENCE](assets/characters/wizard/EVIDENCE.md) |
-| Ghost "Boo" | 1 | wobble and fade | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/ghost/README.md) · [EVIDENCE](assets/characters/ghost/EVIDENCE.md) |
-| Dragon "Ember" | 1 | puffs smoke | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/dragon/README.md) · [EVIDENCE](assets/characters/dragon/EVIDENCE.md) |
-| Frog "Hopps" | 1 | hop and catch | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/frog/README.md) · [EVIDENCE](assets/characters/frog/EVIDENCE.md) |
-| Mushroom "Morel" | 1 | spore puff | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/mushroom/README.md) · [EVIDENCE](assets/characters/mushroom/EVIDENCE.md) |
-| Penguin "Pip" | 1 | belly slide | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/penguin/README.md) · [EVIDENCE](assets/characters/penguin/EVIDENCE.md) |
-| Cupcake "Sprinkle" | 1 | cherry pop | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/cupcake/README.md) · [EVIDENCE](assets/characters/cupcake/EVIDENCE.md) |
+| Character | Kind | Batch | Signature move | Browser check | Play-test | Evidence | Docs |
+|---|---|---|---|---|---|---|---|
+| Slime "Bloop" | 2D | anchor | the jelly boing | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/slime/README.md) · [EVIDENCE](assets/characters/slime/EVIDENCE.md) |
+| Knight "Sir Clank" | 2D | 1 | sword flourish | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/knight/README.md) · [EVIDENCE](assets/characters/knight/EVIDENCE.md) |
+| Robot "Bolt" | 2D | 1 | antenna sparks | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/robot/README.md) · [EVIDENCE](assets/characters/robot/EVIDENCE.md) |
+| Cat "Mochi" | 2D | 1 | the big stretch | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/cat/README.md) · [EVIDENCE](assets/characters/cat/EVIDENCE.md) |
+| Wizard "Merlo" | 2D | 1 | cast a spell | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/wizard/README.md) · [EVIDENCE](assets/characters/wizard/EVIDENCE.md) |
+| Ghost "Boo" | 2D | 1 | wobble and fade | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/ghost/README.md) · [EVIDENCE](assets/characters/ghost/EVIDENCE.md) |
+| Dragon "Ember" | 2D | 1 | puffs smoke | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/dragon/README.md) · [EVIDENCE](assets/characters/dragon/EVIDENCE.md) |
+| Frog "Hopps" | 2D | 1 | hop and catch | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/frog/README.md) · [EVIDENCE](assets/characters/frog/EVIDENCE.md) |
+| Mushroom "Morel" | 2D | 1 | spore puff | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/mushroom/README.md) · [EVIDENCE](assets/characters/mushroom/EVIDENCE.md) |
+| Penguin "Pip" | 2D | 1 | belly slide | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/penguin/README.md) · [EVIDENCE](assets/characters/penguin/EVIDENCE.md) |
+| Cupcake "Sprinkle" | 2D | 1 | cherry pop | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/cupcake/README.md) · [EVIDENCE](assets/characters/cupcake/EVIDENCE.md) |
+| Bear "Honey" | 3D | 2 | tummy drum | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/bear/README.md) · [EVIDENCE](assets/characters3d/bear/EVIDENCE.md) |
+| Duck "Puddles" | 3D | 2 | quack flap | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/duck/README.md) · [EVIDENCE](assets/characters3d/duck/EVIDENCE.md) |
+| Snail "Shelly" | 3D | 2 | shell hide | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/snail/README.md) · [EVIDENCE](assets/characters3d/snail/EVIDENCE.md) |
+| Sushi "Maki" | 2D | 2 | wasabi sneeze | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/sushi/README.md) · [EVIDENCE](assets/characters/sushi/EVIDENCE.md) |
+| Pig "Truffle" | 3D | 2 | roly-poly | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/pig/README.md) · [EVIDENCE](assets/characters3d/pig/EVIDENCE.md) |
+| Octopus "Inky" | 3D | 2 | ink cloud | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/octopus/README.md) · [EVIDENCE](assets/characters3d/octopus/EVIDENCE.md) |
+| Rocket "Zoom" | 2D | 2 | blast off | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/rocket/README.md) · [EVIDENCE](assets/characters/rocket/EVIDENCE.md) |
+| Bee "Buzz" | 3D | 2 | loop-de-loop | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/bee/README.md) · [EVIDENCE](assets/characters3d/bee/EVIDENCE.md) |
+| Whale "Splash" | 3D | 2 | blowhole spout | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/whale/README.md) · [EVIDENCE](assets/characters3d/whale/EVIDENCE.md) |
+| Crab "Pinch" | 2D | 2 | claw clack | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/crab/README.md) · [EVIDENCE](assets/characters/crab/EVIDENCE.md) |
+| Owl "Hoot" | 3D | 2 | head swivel | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/owl/README.md) · [EVIDENCE](assets/characters3d/owl/EVIDENCE.md) |
+| Snowman "Frost" | 3D | 2 | head pop | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/snowman/README.md) · [EVIDENCE](assets/characters3d/snowman/EVIDENCE.md) |
+| Hedgehog "Bristle" | 3D | 2 | curl and roll | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/hedgehog/README.md) · [EVIDENCE](assets/characters3d/hedgehog/EVIDENCE.md) |
+| Cactus "Prickles" | 2D | 2 | bloom | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/cactus/README.md) · [EVIDENCE](assets/characters/cactus/EVIDENCE.md) |
+| Taco "Salsa" | 2D | 2 | filling flip | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/taco/README.md) · [EVIDENCE](assets/characters/taco/EVIDENCE.md) |
+| Cloud "Nimbus" | 2D | 2 | rain and rainbow | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/cloud/README.md) · [EVIDENCE](assets/characters/cloud/EVIDENCE.md) |
+| Tree "Oakley" | 2D | 2 | apple drop | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/tree/README.md) · [EVIDENCE](assets/characters/tree/EVIDENCE.md) |
+| Vampire "Count Nibbles" | 2D | 2 | bat transform | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/vampire/README.md) · [EVIDENCE](assets/characters/vampire/EVIDENCE.md) |
+| Astronaut "Cosmo" | 2D | 2 | moon landing | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/astronaut/README.md) · [EVIDENCE](assets/characters/astronaut/EVIDENCE.md) |
+| Alien "Zib" | 2D | 2 | beam-up | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/alien/README.md) · [EVIDENCE](assets/characters/alien/EVIDENCE.md) |
 
-Gallery: `index.html`, with search, every card live, a button per mood and the signature move, and copy-code. Run `npm run dev`. Proof at 390 px: [`docs/gallery-mobile-390-proof.png`](docs/gallery-mobile-390-proof.png).
+Gallery: `index.html`, with search, 2D / 3D tabs, every card live, a button per mood and the signature move, and copy-code. Run `npm run dev`. Proof at 390 px: [`docs/gallery-mobile-390-proof.png`](docs/gallery-mobile-390-proof.png).
 
 ## Every character ships
 
@@ -45,7 +70,9 @@ Gallery: `index.html`, with search, every card live, a button per mood and the s
 ## Layout
 
 ```
-assets/characters/<name>/   rig (vanilla JS), React component, pages, README, EVIDENCE, docs/, exports/
+assets/characters/<name>/   2D rig (vanilla JS), React component, pages, README, EVIDENCE, docs/, exports/
+assets/characters3d/<name>/ 3D rig (Three.js), React component, pages, README, EVIDENCE, docs/, exports/ (glb, sprites, gif)
+src/rig3d/                  3D engine, kit (clay materials, eyes, mouth, FX, standard moods), glb player
 src/rig/character.js        engine: state machine, blink, look-at, pointer, poke/signature, drag, scrub, bake hooks
 src/rig/kit.js              shared eyes, mouth, FX, drag reactions, standard mood states, loop helpers
 src/rig/react.jsx           React wrapper factory
@@ -61,6 +88,7 @@ tools/                      bake, Lottie (python-lottie), sprites, Rive (rive-mc
 3. `node tools/scaffold.mjs <name> <Title>` writes the pages and React component.
 4. `node tools/shoot.mjs <name>` saves a contact sheet of every state plus a signature filmstrip for design review.
 5. `tools/build-asset.sh <name>` bakes, exports, verifies, runs the browser check, the play-test and the evidence report.
+   For 3D: `node tools/scaffold.mjs <name> <Title> characters3d`, `node tools/shoot3d.mjs <name>`, `tools/build3d-asset.sh <name>`, `tools/.venv/bin/python tools/write_readme3d.py <name>`.
 6. `node tools/write-readme.mjs <name>`, then `tools/.venv/bin/python tools/write_root_readme.py`.
 
 ## Setup

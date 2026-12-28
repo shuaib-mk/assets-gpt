@@ -4,7 +4,13 @@
  * library grows.
  */
 // Display order follows the build batches; anything unlisted sorts by title at the end.
-const ORDER = ["slime", "knight", "robot", "cat", "wizard", "ghost", "dragon", "frog", "mushroom", "penguin", "cupcake"];
+const ORDER = [
+  // batch 1
+  "slime", "knight", "robot", "cat", "wizard", "ghost", "dragon", "frog", "mushroom", "penguin", "cupcake",
+  // batch 2 (3D and 2D, interleaved in build order)
+  "bear", "duck", "snail", "sushi", "pig", "octopus", "rocket", "bee", "whale", "crab",
+  "owl", "snowman", "hedgehog", "cactus", "taco", "cloud", "tree", "vampire", "astronaut", "alien",
+];
 const rank = (n) => (ORDER.includes(n) ? ORDER.indexOf(n) : ORDER.length);
 const modules = import.meta.glob("../../assets/*/*/*.js", { eager: true });
 const assets = Object.entries(modules)

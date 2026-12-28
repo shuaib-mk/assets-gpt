@@ -24,10 +24,11 @@ await withServer(async (base) => {
   const info = await page.evaluate(() => ({ n: window.__gallery.cards.length, names: window.__gallery.assets.map((a) => a.name) }));
   check("gallery lists every asset", info.n >= 12, `${info.n}: ${info.names.join(", ")}`);
   // scroll through so every card mounts
-  for (let y = 0; y < 4000; y += 600) { await page.mouse.wheel(0, 600); await page.waitForTimeout(150); }
+  const pageH = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < pageH + 600; y += 600) { await page.mouse.wheel(0, 600); await page.waitForTimeout(150); }
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(600);
-  const mounted = await page.evaluate(() => window.__gallery.cards.filter((c) => c.api && c.el.querySelector("svg")).length);
+  const mounted = await page.evaluate(() => window.__gallery.cards.filter((c) => c.api && c.el.querySelector("svg, canvas")).length);
   check("every card mounts a live rig", mounted === info.n, `${mounted}/${info.n}`);
 
   // state tester buttons on every card
@@ -53,15 +54,36 @@ await withServer(async (base) => {
   const px = await page.evaluate(() => parseFloat(window.__gallery.cards[0].api.parts["left-pupil"]._gsap.x));
   check("hover: pupils track the cursor in the gallery", px > 3, `pupil x=${px.toFixed(2)}`);
 
-  // fps with every card animating in celebrate
+  // fps with every card animating in celebrate.
+  // This sandbox has no GPU: WebGL runs on SwiftShader (CPU emulation), so 3D draw time
+  // measures the emulator. When SwiftShader is detected the 3D cards keep animating but
+  // skip their draw, and their rig update cost is measured separately (same as check-character).
+  const renderer = await page.evaluate(() => {
+    const gl = document.createElement("canvas").getContext("webgl");
+    const ext = gl && gl.getExtension("WEBGL_debug_renderer_info");
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "unknown";
+  });
+  const cpuGL = /SwiftShader/i.test(renderer);
   await page.evaluate(() => window.__gallery.cards.forEach((c) => c.api.setState("celebrate")));
+  const n3d = await page.evaluate(() => window.__gallery.cards.filter((c) => c.api?.is3d).length);
+  if (cpuGL) await page.evaluate(() => window.__gallery.cards.forEach((c) => c.api?.is3d && c.api._internal.setRender(false)));
   const perf = await page.evaluate(async () => {
     const t = []; let last = performance.now();
     await new Promise((res) => { const end = last + 3000; const tick = (now) => { t.push(now - last); last = now; now < end ? requestAnimationFrame(tick) : res(); }; requestAnimationFrame(tick); });
     t.sort((a, b) => a - b);
     return { fps: Math.round(1000 / (t.reduce((a, b) => a + b, 0) / t.length)), p95: t[Math.floor(t.length * 0.95)].toFixed(1) };
   });
-  check("60fps with every visible card in celebrate", perf.fps >= 57, `${perf.fps} fps, p95 ${perf.p95} ms`);
+  check("60fps with every visible card in celebrate", perf.fps >= 57, `${perf.fps} fps, p95 ${perf.p95} ms${cpuGL ? `; ${n3d} 3D cards animating with draw skipped (SwiftShader: CPU-emulated WebGL)` : ""}`);
+  if (n3d) {
+    const cost = await page.evaluate(() => {
+      const list = window.__gallery.cards.filter((c) => c.api?.is3d).map((c) => c.api._internal);
+      const t0 = performance.now();
+      for (let i = 0; i < 120; i++) for (const I of list) { const m = I.master; if (m) m.time(m.time() + 1 / 60); I.apply(); }
+      return (performance.now() - t0) / 120;
+    });
+    check("3D cards: rig update for all of them per frame < 8 ms", cost < 8, `${cost.toFixed(2)} ms per frame for ${n3d} 3D rigs`);
+  }
+  if (cpuGL) await page.evaluate(() => window.__gallery.cards.forEach((c) => c.api?.is3d && c.api._internal.setRender(true)));
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/gallery-desktop.png` });
   await page.evaluate(() => window.__gallery.cards.forEach((c) => c.api.setState("idle")));
@@ -128,13 +150,13 @@ await withServer(async (base) => {
       c.el.scrollIntoView({ block: "center" });
       await new Promise((r) => setTimeout(r, 250));
       const r = c.el.getBoundingClientRect();
-      const svg = c.el.querySelector("svg");
+      const svg = c.el.querySelector("svg, canvas");
       res.push({ name: c.a.name, mounted: !!svg, fits: r.left >= 0 && r.right <= 390, w: Math.round(r.width) });
     }
     return res;
   });
   check("mobile: every card mounts and fits 390px", fit.every((f) => f.mounted && f.fits), fit.map((f) => `${f.name}:${f.w}px`).join(" "));
-  for (const [i, c] of [[0, "a"], [4, "b"], [8, "c"]]) {
+  for (const [i, c] of [[0, "a"], [4, "b"], [8, "c"], [11, "d"], [22, "e"]]) {
     await m.evaluate((i) => window.__gallery.cards[i].el.scrollIntoView({ block: "start" }), i);
     await m.waitForTimeout(500);
     await m.screenshot({ path: `${OUT}/gallery-mobile-390-${c}.png` });

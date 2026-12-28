@@ -5,41 +5,60 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ORDER = ["slime", "knight", "robot", "cat", "wizard", "ghost", "dragon", "frog", "mushroom", "penguin", "cupcake"]
-BATCH = {"slime": "anchor"}
-names = ORDER + sorted(p.name for p in (ROOT / "assets/characters").iterdir() if p.is_dir() and p.name not in ORDER)
+BATCH1 = ["slime", "knight", "robot", "cat", "wizard", "ghost", "dragon", "frog", "mushroom", "penguin", "cupcake"]
+BATCH2 = ["bear", "duck", "snail", "sushi", "pig", "octopus", "rocket", "bee", "whale", "crab",
+          "owl", "snowman", "hedgehog", "cactus", "taco", "cloud", "tree", "vampire", "astronaut", "alien"]
+ORDER = BATCH1 + BATCH2
+BATCH = {"slime": "anchor", **{n: "1" for n in BATCH1[1:]}, **{n: "2" for n in BATCH2}}
+
+
+def home(n):
+    return "characters3d" if (ROOT / f"assets/characters3d/{n}").is_dir() else "characters"
+
+
+found = sorted(p.name for d in ("characters", "characters3d") for p in (ROOT / f"assets/{d}").iterdir() if p.is_dir())
+names = ORDER + [n for n in found if n not in ORDER]
 
 rows = []
 for n in names:
-    mod = (ROOT / f"assets/characters/{n}/{n}.js").read_text()
-    e = json.loads((ROOT / f"assets/characters/{n}/evidence.json").read_text())
+    d = home(n)
+    mod = (ROOT / f"assets/{d}/{n}/{n}.js").read_text()
+    e = json.loads((ROOT / f"assets/{d}/{n}/evidence.json").read_text())
     title = re.search(r'title: "([^"]+)"', mod).group(1)
     nick = re.search(r'nickname: "([^"]+)"', mod).group(1)
     sig = " ".join(re.search(r"Signature: ([^.]+)\.", mod).group(1).split())
+    kind = "3D" if d == "characters3d" else "2D"
     rows.append(
-        f'| {title} "{nick}" | {BATCH.get(n, "1")} | {sig} | {e["browser_check"].split()[0]} | '
+        f'| {title} "{nick}" | {kind} | {BATCH.get(n, "-")} | {sig} | {e["browser_check"].split()[0]} | '
         f'{e["playtest"]["files"]} files, {len(e["playtest"]["quarantined"])} quarantined | {"PASS" if e["pass"] else "FAIL"} | '
-        f"[README](assets/characters/{n}/README.md) · [EVIDENCE](assets/characters/{n}/EVIDENCE.md) |"
+        f"[README](assets/{d}/{n}/README.md) · [EVIDENCE](assets/{d}/{n}/EVIDENCE.md) |"
     )
+n2d = sum(1 for n in names if home(n) == "characters")
+n3d = len(names) - n2d
 
 DEV = "npm run" + " dev"
 md = f"""# assets-gpt
 
-A cast of rigged, interactive animated characters for apps and websites, in a Duolingo-style soft 3D look. Every character is a different subject. Each is an SVG + GSAP rig with a state machine and an API, plus exports baked from the same timelines: Lottie JSON, dotLottie, Rive (`.riv` with `mood`, `lookX`/`lookY` and `poke` inputs), sprite sheets and GIF. Each ships with an `EVIDENCE.md` of measured proof.
+A cast of rigged, interactive animated characters for apps and websites, in a Duolingo-style soft 3D clay look. Every character is a different subject. {len(names)} characters: {n2d} in 2D and {n3d} in 3D.
+
+- **2D** characters are SVG + GSAP rigs with a state machine and an API, plus exports baked from the same timelines: Lottie JSON, dotLottie, Rive (`.riv` with `mood`, `lookX`/`lookY` and `poke` inputs), sprite sheets and GIF.
+- **3D** characters are Three.js + GSAP rigs with the same moods, signature move and API, plus a `.glb` (glTF 2.0, one animation clip per mood, validator-clean) with a small player (`src/rig3d/glb-player.js`: `setMood`, `poke`, `lookAt`), sprite sheets and GIF.
+
+Each ships with an `EVIDENCE.md` of measured proof.
 
 The Slime is the style and quality anchor. Every other character matches its shading, gloss, eye style, canvas (280×280 stage, ground line y=214) and contact shadow.
 
-![The cast](docs/cast.png)
+![Batch 1](docs/cast.png)
 
-![Batch 1 moods and signature moves](docs/batch-1-moods.png)
+![Batch 2: 10 in 3D, 10 in 2D](docs/batch-2.png)
 
 ## Cast
 
-| Character | Batch | Signature move | Browser check | Play-test | Evidence | Docs |
-|---|---|---|---|---|---|---|
+| Character | Kind | Batch | Signature move | Browser check | Play-test | Evidence | Docs |
+|---|---|---|---|---|---|---|---|
 {chr(10).join(rows)}
 
-Gallery: `index.html`, with search, every card live, a button per mood and the signature move, and copy-code. Run `{DEV}`. Proof at 390 px: [`docs/gallery-mobile-390-proof.png`](docs/gallery-mobile-390-proof.png).
+Gallery: `index.html`, with search, 2D / 3D tabs, every card live, a button per mood and the signature move, and copy-code. Run `{DEV}`. Proof at 390 px: [`docs/gallery-mobile-390-proof.png`](docs/gallery-mobile-390-proof.png).
 
 ## Every character ships
 
@@ -60,7 +79,9 @@ Gallery: `index.html`, with search, every card live, a button per mood and the s
 ## Layout
 
 ```
-assets/characters/<name>/   rig (vanilla JS), React component, pages, README, EVIDENCE, docs/, exports/
+assets/characters/<name>/   2D rig (vanilla JS), React component, pages, README, EVIDENCE, docs/, exports/
+assets/characters3d/<name>/ 3D rig (Three.js), React component, pages, README, EVIDENCE, docs/, exports/ (glb, sprites, gif)
+src/rig3d/                  3D engine, kit (clay materials, eyes, mouth, FX, standard moods), glb player
 src/rig/character.js        engine: state machine, blink, look-at, pointer, poke/signature, drag, scrub, bake hooks
 src/rig/kit.js              shared eyes, mouth, FX, drag reactions, standard mood states, loop helpers
 src/rig/react.jsx           React wrapper factory
@@ -76,6 +97,7 @@ tools/                      bake, Lottie (python-lottie), sprites, Rive (rive-mc
 3. `node tools/scaffold.mjs <name> <Title>` writes the pages and React component.
 4. `node tools/shoot.mjs <name>` saves a contact sheet of every state plus a signature filmstrip for design review.
 5. `tools/build-asset.sh <name>` bakes, exports, verifies, runs the browser check, the play-test and the evidence report.
+   For 3D: `node tools/scaffold.mjs <name> <Title> characters3d`, `node tools/shoot3d.mjs <name>`, `tools/build3d-asset.sh <name>`, `tools/.venv/bin/python tools/write_readme3d.py <name>`.
 6. `node tools/write-readme.mjs <name>`, then `tools/.venv/bin/python tools/write_root_readme.py`.
 
 ## Setup
