@@ -85,6 +85,22 @@ export const geo = {
   },
   /** Tube along a smooth curve through [x, y, z] points (character space: mesh with p: [0, 0, 0]). */
   tube: (pts, r = 0.05, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed), 48, r, 12, closed),
+  /** Tube that tapers from r0 to r1 along a smooth curve (character space: mesh with p: [0, 0, 0]). Capped ends. */
+  taper: (pts, r0, r1, seg = 32) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+    const radial = 14;
+    const g = new THREE.TubeGeometry(curve, seg, 1, radial, false);
+    const pos = g.attributes.position;
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg, c = curve.getPointAt(t), r = r0 + (r1 - r0) * t;
+      for (let j = 0; j <= radial; j++) {
+        const k = i * (radial + 1) + j;
+        pos.setXYZ(k, c.x + (pos.getX(k) - c.x) * r, c.y + (pos.getY(k) - c.y) * r, c.z + (pos.getZ(k) - c.z) * r);
+      }
+    }
+    g.computeVertexNormals();
+    return g;
+  },
   star4: (r = 0.1) => {
     const k = r * 0.22;
     const pts = [];

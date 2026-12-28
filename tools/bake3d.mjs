@@ -40,6 +40,7 @@ await withServer(async (base) => {
   const glbPath = path.join(exp, "glb", `${asset}.glb`);
   await writeFile(glbPath, Buffer.from(g.b64, "base64"));
   rig.glb = { clips: g.clips, keyCount: g.keyCount, joints: g.joints };
+  rig.warnings = [...new Set(errors)];
   await writeFile(path.join(out, "rig.json"), JSON.stringify(rig, null, 1));
   console.log(`${path.relative(ROOT, glbPath)}  ${(Buffer.from(g.b64, "base64").length / 1024).toFixed(1)} KB  ${g.clips.length} clips, ${g.joints} joints, ${g.keyCount} keys`);
   if (errors.length) {

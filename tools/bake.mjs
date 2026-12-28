@@ -22,6 +22,8 @@ await withServer(async (base) => {
   const page = await browser.newPage({ viewport: { width: 480, height: 480 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  const warnings = [];
+  page.on("console", (m) => /longer than/.test(m.text()) && warnings.push(m.text()));
   await page.goto(`${base}/tools/bake.html?asset=${asset}`);
   await page.waitForFunction(() => window.__bakeReady, null, { timeout: 15000 });
   const states = await page.evaluate(() => window.__bake.states);
@@ -45,6 +47,8 @@ await withServer(async (base) => {
     }
     console.log(`${seg.name}: ${duration}s, ${n} lottie frames @${FPS}, ${m} sprite frames @${SPRITE_FPS}`);
   }
+  rig.warnings = [...new Set(warnings)];
+  if (warnings.length) console.error("loop overruns:\n" + rig.warnings.join("\n"));
   await writeFile(path.join(out, "rig.json"), JSON.stringify(rig));
   if (errors.length) {
     console.error("page errors:\n" + errors.join("\n"));

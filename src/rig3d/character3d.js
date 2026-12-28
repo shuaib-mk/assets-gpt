@@ -308,10 +308,21 @@ export function createCharacter3D(container, def, options = {}) {
 
   // ---------- pointer: click = signature, drag = turntable ----------
   const ray = new THREE.Raycaster();
+  // hit area: the character's rest-pose bounding box (gaps between tentacles, legs or ears
+  // still count as touching the character), excluding the shadow and hidden FX
+  const hitBox = new THREE.Box3();
+  apply();
+  B.root.updateMatrixWorld(true);
+  B.root.traverse((o) => {
+    if (!o.isMesh || o.userData.noHit) return;
+    const s = new THREE.Vector3();
+    o.getWorldScale(s);
+    if (Math.min(s.x, s.y, s.z) > 0.005) hitBox.expandByObject(o);
+  });
   const hit = (e) => {
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    return ray.intersectObject(B.root, true).some((i) => !i.object.userData.noHit);
+    return ray.ray.intersectsBox(hitBox) || ray.intersectObject(B.root, true).some((i) => !i.object.userData.noHit);
   };
   let dragging = false, down = null, vx = 0, lastX = 0, lastT = 0, preDrag = null, preDir = 1, calmSince = 0;
   const onDown = (e) => {
