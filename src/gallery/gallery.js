@@ -10,6 +10,9 @@ const ORDER = [
   // batch 2 (3D and 2D, interleaved in build order)
   "bear", "duck", "snail", "sushi", "pig", "octopus", "rocket", "bee", "whale", "crab",
   "owl", "snowman", "hedgehog", "cactus", "taco", "cloud", "tree", "vampire", "astronaut", "alien",
+  // batch 3
+  "fox", "pizza", "turtle", "donut", "lion", "moon", "sheep", "sun", "koala", "pirate",
+  "flamingo", "ninja", "toaster", "mermaid", "teapot", "unicorn", "lighthouse", "book", "dinosaur", "lightbulb",
 ];
 const rank = (n) => (ORDER.includes(n) ? ORDER.indexOf(n) : ORDER.length);
 const modules = import.meta.glob("../../assets/*/*/*.js", { eager: true });

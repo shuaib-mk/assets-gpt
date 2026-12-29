@@ -8,8 +8,9 @@ ROOT = Path(__file__).resolve().parent.parent
 BATCH1 = ["slime", "knight", "robot", "cat", "wizard", "ghost", "dragon", "frog", "mushroom", "penguin", "cupcake"]
 BATCH2 = ["bear", "duck", "snail", "sushi", "pig", "octopus", "rocket", "bee", "whale", "crab",
           "owl", "snowman", "hedgehog", "cactus", "taco", "cloud", "tree", "vampire", "astronaut", "alien"]
-ORDER = BATCH1 + BATCH2
-BATCH = {"slime": "anchor", **{n: "1" for n in BATCH1[1:]}, **{n: "2" for n in BATCH2}}
+BATCH3 = ["fox", "pizza", "turtle", "donut", "lion", "moon", "sheep", "sun", "koala", "pirate", "flamingo", "ninja", "toaster", "mermaid", "teapot", "unicorn", "lighthouse", "book", "dinosaur", "lightbulb"]
+ORDER = BATCH1 + BATCH2 + BATCH3
+BATCH = {"slime": "anchor", **{n: "1" for n in BATCH1[1:]}, **{n: "2" for n in BATCH2}, **{n: "3" for n in BATCH3}}
 
 
 def home(n):
@@ -51,6 +52,8 @@ The Slime is the style and quality anchor. Every other character matches its sha
 ![Batch 1](docs/cast.png)
 
 ![Batch 2: 10 in 3D, 10 in 2D](docs/batch-2.png)
+
+![Batch 3: 10 in 3D, 10 in 2D](docs/batch-3.png)
 
 ## Cast
 

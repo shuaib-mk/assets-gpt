@@ -1,6 +1,6 @@
 # assets-gpt
 
-A cast of rigged, interactive animated characters for apps and websites, in a Duolingo-style soft 3D clay look. Every character is a different subject. 31 characters: 21 in 2D and 10 in 3D.
+A cast of rigged, interactive animated characters for apps and websites, in a Duolingo-style soft 3D clay look. Every character is a different subject. 51 characters: 31 in 2D and 20 in 3D.
 
 - **2D** characters are SVG + GSAP rigs with a state machine and an API, plus exports baked from the same timelines: Lottie JSON, dotLottie, Rive (`.riv` with `mood`, `lookX`/`lookY` and `poke` inputs), sprite sheets and GIF.
 - **3D** characters are Three.js + GSAP rigs with the same moods, signature move and API, plus a `.glb` (glTF 2.0, one animation clip per mood, validator-clean) with a small player (`src/rig3d/glb-player.js`: `setMood`, `poke`, `lookAt`), sprite sheets and GIF.
@@ -12,6 +12,8 @@ The Slime is the style and quality anchor. Every other character matches its sha
 ![Batch 1](docs/cast.png)
 
 ![Batch 2: 10 in 3D, 10 in 2D](docs/batch-2.png)
+
+![Batch 3: 10 in 3D, 10 in 2D](docs/batch-3.png)
 
 ## Cast
 
@@ -48,6 +50,26 @@ The Slime is the style and quality anchor. Every other character matches its sha
 | Vampire "Count Nibbles" | 2D | 2 | bat transform | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/vampire/README.md) · [EVIDENCE](assets/characters/vampire/EVIDENCE.md) |
 | Astronaut "Cosmo" | 2D | 2 | moon landing | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/astronaut/README.md) · [EVIDENCE](assets/characters/astronaut/EVIDENCE.md) |
 | Alien "Zib" | 2D | 2 | beam-up | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/alien/README.md) · [EVIDENCE](assets/characters/alien/EVIDENCE.md) |
+| Fox "Ember" | 3D | 3 | snow pounce | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/fox/README.md) · [EVIDENCE](assets/characters3d/fox/EVIDENCE.md) |
+| Pizza "Pepper" | 2D | 3 | cheese stretch | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/pizza/README.md) · [EVIDENCE](assets/characters/pizza/EVIDENCE.md) |
+| Turtle "Pebble" | 3D | 3 | shell spin | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/turtle/README.md) · [EVIDENCE](assets/characters3d/turtle/EVIDENCE.md) |
+| Donut "Glaze" | 2D | 3 | donut roll | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/donut/README.md) · [EVIDENCE](assets/characters/donut/EVIDENCE.md) |
+| Lion "Leo" | 3D | 3 | the big roar | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/lion/README.md) · [EVIDENCE](assets/characters3d/lion/EVIDENCE.md) |
+| Moon "Luna" | 2D | 3 | star toss | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/moon/README.md) · [EVIDENCE](assets/characters/moon/EVIDENCE.md) |
+| Sheep "Woolly" | 3D | 3 | the fence hop | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/sheep/README.md) · [EVIDENCE](assets/characters3d/sheep/EVIDENCE.md) |
+| Sun "Sol" | 2D | 3 | solar flare | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/sun/README.md) · [EVIDENCE](assets/characters/sun/EVIDENCE.md) |
+| Koala "Gumleaf" | 3D | 3 | eucalyptus munch | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/koala/README.md) · [EVIDENCE](assets/characters3d/koala/EVIDENCE.md) |
+| Pirate "Captain Pip" | 2D | 3 | treasure find | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/pirate/README.md) · [EVIDENCE](assets/characters/pirate/EVIDENCE.md) |
+| Flamingo "Rosie" | 3D | 3 | one-leg pirouette | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/flamingo/README.md) · [EVIDENCE](assets/characters3d/flamingo/EVIDENCE.md) |
+| Ninja "Shadow Bean" | 2D | 3 | smoke vanish | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/ninja/README.md) · [EVIDENCE](assets/characters/ninja/EVIDENCE.md) |
+| Toaster "Crumbs" | 3D | 3 | toast pop | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/toaster/README.md) · [EVIDENCE](assets/characters3d/toaster/EVIDENCE.md) |
+| Mermaid "Pearl" | 2D | 3 | tail splash | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/mermaid/README.md) · [EVIDENCE](assets/characters/mermaid/EVIDENCE.md) |
+| Teapot "Chamomile" | 3D | 3 | the little teapot | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/teapot/README.md) · [EVIDENCE](assets/characters3d/teapot/EVIDENCE.md) |
+| Unicorn "Sprinkles" | 2D | 3 | rainbow gallop | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/unicorn/README.md) · [EVIDENCE](assets/characters/unicorn/EVIDENCE.md) |
+| Lighthouse "Beacon" | 3D | 3 | beacon sweep | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/lighthouse/README.md) · [EVIDENCE](assets/characters3d/lighthouse/EVIDENCE.md) |
+| Book "Page" | 2D | 3 | story time | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/book/README.md) · [EVIDENCE](assets/characters/book/EVIDENCE.md) |
+| Dinosaur "Stomp" | 3D | 3 | the stomp | 34/34 | 21 files, 0 quarantined | PASS | [README](assets/characters3d/dinosaur/README.md) · [EVIDENCE](assets/characters3d/dinosaur/EVIDENCE.md) |
+| Lightbulb "Edison" | 2D | 3 | bright idea | 33/33 | 33 files, 0 quarantined | PASS | [README](assets/characters/lightbulb/README.md) · [EVIDENCE](assets/characters/lightbulb/EVIDENCE.md) |
 
 Gallery: `index.html`, with search, 2D / 3D tabs, every card live, a button per mood and the signature move, and copy-code. Run `npm run dev`. Proof at 390 px: [`docs/gallery-mobile-390-proof.png`](docs/gallery-mobile-390-proof.png).
 
