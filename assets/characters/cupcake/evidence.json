@@ -1,0 +1,160 @@
+{
+  "name": "cupcake",
+  "look": {
+    "gsap_units": {
+      "left": [
+        -4.23,
+        -0.1
+      ],
+      "right": [
+        4.23,
+        -0.1
+      ],
+      "up": [
+        -0.01,
+        -4.67
+      ],
+      "down": [
+        -0.01,
+        4.67
+      ]
+    },
+    "rive_units": {
+      "left": [
+        -4.24,
+        0
+      ],
+      "right": [
+        4.24,
+        0
+      ],
+      "up": [
+        0,
+        -4.67
+      ],
+      "down": [
+        0,
+        4.67
+      ]
+    },
+    "gsap_span": [
+      8.47,
+      9.33
+    ],
+    "rive_span": [
+      8.47,
+      9.33
+    ],
+    "rive_left_vs_right_changed_pct": 1.94
+  },
+  "interaction": {
+    "gsap_signature_peak_changed_pct": 14.81,
+    "gsap_signature_peak_mae": 9.79,
+    "rive_poke_peak_changed_pct": 15.65,
+    "rive_poke_peak_mae": 10.19,
+    "rive_poke_end_changed_pct": 0.64,
+    "rive_state_sequence_from_idle": [
+      "idle",
+      "signature",
+      "idle"
+    ],
+    "rive_state_sequence_from_sad": [
+      "idle",
+      "sad",
+      "signature",
+      "sad"
+    ]
+  },
+  "moods": {
+    "idle": [
+      "(start state)"
+    ],
+    "happy": [
+      "happy"
+    ],
+    "sad": [
+      "sad"
+    ],
+    "celebrate": [
+      "celebrate"
+    ],
+    "thinking": [
+      "thinking"
+    ],
+    "wave": [
+      "wave"
+    ],
+    "walk": [
+      "walk"
+    ],
+    "sleep": [
+      "sleep"
+    ],
+    "walk-left": [
+      "walk-left"
+    ]
+  },
+  "no_pop": {
+    "rive_60fps": {
+      "celebrate-sad": {
+        "latency_ms": 1483,
+        "worst_frame_changed_pct": 9.85,
+        "worst_frame_mae": 7.18,
+        "baseline_changed_pct": 9.85,
+        "hard_cut_changed_pct": 8.36,
+        "pop": false
+      },
+      "happy-sleep": {
+        "latency_ms": 0,
+        "worst_frame_changed_pct": 5.96,
+        "worst_frame_mae": 4.11,
+        "baseline_changed_pct": 9.38,
+        "hard_cut_changed_pct": 10.61,
+        "pop": false
+      },
+      "idle-happy": {
+        "latency_ms": 0,
+        "worst_frame_changed_pct": 5.19,
+        "worst_frame_mae": 3.51,
+        "baseline_changed_pct": 9.38,
+        "hard_cut_changed_pct": 5.67,
+        "pop": false
+      },
+      "sleep-celebrate": {
+        "latency_ms": 0,
+        "worst_frame_changed_pct": 13.8,
+        "worst_frame_mae": 10.08,
+        "baseline_changed_pct": 14.34,
+        "hard_cut_changed_pct": 10.72,
+        "pop": false
+      }
+    },
+    "gsap_browser_check": {
+      "no rotation pops": "worst 19.8\u00b0/frame (thinking\u2192celebrate)",
+      "no scale/eyelid pops": "worst 0.059/frame (wave\u2192happy)",
+      "no opacity pops": "worst 0.19/frame (happy\u2192idle)"
+    }
+  },
+  "lint": {
+    "pass": 11,
+    "files": 11
+  },
+  "export_vs_rig_worst_state_mae": "lottieweb 0.28, dotlottie 0.36, rive 0.31",
+  "browser_check": "33/33 checks passed",
+  "playtest": {
+    "files": 33,
+    "runtime_checks": 81,
+    "quarantined": []
+  },
+  "verdict": {
+    "look": true,
+    "interaction": true,
+    "moods": true,
+    "no_pop": true,
+    "lint": true,
+    "export_fidelity": true,
+    "browser_check": true,
+    "playtest": true
+  },
+  "pass": true
+}
